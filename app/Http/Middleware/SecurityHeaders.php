@@ -15,13 +15,16 @@ class SecurityHeaders
 
         // Scripts and styles come from this site only; nothing inline. Vite's dev server is allowed only in development.
         $dev = app()->environment('local') ? ' http://localhost:5173 ws://localhost:5173' : '';
+        // Cloudflare Turnstile (sign up, password reset) loads a script and a frame from its own origin, and nothing else
+        $turnstile = app(\App\Services\Turnstile::class)->enabled() ? ' https://challenges.cloudflare.com' : '';
         $response->headers->set('Content-Security-Policy', implode('; ', [
             "default-src 'self'",
-            "script-src 'self'".$dev,
+            "script-src 'self'".$dev.$turnstile,
             "style-src 'self'".$dev,
             "img-src 'self' data:",
             "font-src 'self'",
-            "connect-src 'self'".$dev,
+            "connect-src 'self'".$dev.$turnstile,
+            $turnstile !== '' ? "frame-src".$turnstile : "frame-src 'none'",
             "object-src 'none'",
             "base-uri 'none'",
             "form-action 'self'",

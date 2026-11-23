@@ -6,6 +6,7 @@
 <form method="post" action="{{ route('password.request') }}" class="space-y-4">
     @csrf
     <x-field name="email" label="E-mail" type="email" autocomplete="email" maxlength="254" />
+    @include('partials.turnstile')
     <button class="mp-btn mp-btn--primary w-full" data-busy="Sending…">Send the link</button>
 </form>
 @endsection
