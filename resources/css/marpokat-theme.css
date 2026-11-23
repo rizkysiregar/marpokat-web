@@ -1,0 +1,209 @@
+/* marpokat theme: tema alpukat untuk aplikasi chat SaaS (MARPOKAT-THEME.md)
+   Ganti mode dengan <html data-theme="light|dark">; tanpa atribut mengikuti sistem.
+   This file is the theme as specified, unchanged. Site-specific additions live in site.css. */
+
+:root {
+  /* Kulit — hijau tua, struktur dan aksi utama */
+  --mp-skin: #1e3b29;
+  --mp-on-skin: #e4efc8;
+  --mp-primary: #2e6a3b;
+  --mp-primary-hover: #245630;
+  --mp-on-primary: #ffffff;
+
+  /* Daging — kuning-hijau lembut, latar sorotan */
+  --mp-flesh: #d8e8a0;
+  --mp-on-flesh: #1e3a22;
+
+  /* Biji — cokelat hangat, aksen sekunder */
+  --mp-pit: #8a5732;
+
+  /* Netral kehijauan */
+  --mp-bg: #f4f7e8;
+  --mp-surface: #fbfcf4;
+  --mp-surface-2: #ecf2d8;
+  --mp-line: #d5dfbc;
+  --mp-ink: #14241a;
+  --mp-ink-soft: #4a5d4e;
+  --mp-focus: #3f8a2a;
+
+  /* Status */
+  --mp-success: #2f7d45;
+  --mp-warn: #a86400;
+  --mp-danger: #b3361f;
+
+  /* Avatar: pasangan latar / teks */
+  --mp-av-1: #d8e8a0; --mp-av-1-ink: #1e3a22;
+  --mp-av-2: #2e6a3b; --mp-av-2-ink: #ffffff;
+  --mp-av-3: #e7cdb0; --mp-av-3-ink: #5a3719;
+  --mp-av-4: #1e3b29; --mp-av-4-ink: #d8e8a0;
+  --mp-av-5: #f1e9a6; --mp-av-5-ink: #4a4310;
+
+  /* Logo */
+  --mp-logo-skin: #1e3b29;
+  --mp-logo-flesh: #d8e8a0;
+  --mp-logo-pit: #8a5732;
+
+  /* Bentuk, bayangan, huruf */
+  --mp-r-sm: 8px;
+  --mp-r-md: 14px;
+  --mp-r-lg: 22px;
+  --mp-r-pill: 999px;
+  --mp-shadow: 0 1px 2px rgba(30, 59, 41, .06), 0 12px 32px -12px rgba(30, 59, 41, .22);
+  --mp-font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --mp-font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --mp-skin: #08100b;
+    --mp-on-skin: #d8e8a0;
+    --mp-primary: #a6d65a;
+    --mp-primary-hover: #bce475;
+    --mp-on-primary: #11200f;
+    --mp-flesh: #263a1d;
+    --mp-on-flesh: #d8e8a0;
+    --mp-pit: #d9a273;
+    --mp-bg: #0e1811;
+    --mp-surface: #15221a;
+    --mp-surface-2: #0b130e;
+    --mp-line: #26382b;
+    --mp-ink: #e6efd6;
+    --mp-ink-soft: #a5b8a0;
+    --mp-focus: #bce475;
+    --mp-success: #6fcf8a;
+    --mp-warn: #f0b24d;
+    --mp-danger: #ff8d76;
+    --mp-av-1: #2c4222; --mp-av-1-ink: #d8e8a0;
+    --mp-av-2: #a6d65a; --mp-av-2-ink: #11200f;
+    --mp-av-3: #5a3e26; --mp-av-3-ink: #f0d5b8;
+    --mp-av-4: #1f3a2a; --mp-av-4-ink: #bfe08a;
+    --mp-av-5: #4a4a1e; --mp-av-5-ink: #f1e9a6;
+    --mp-logo-skin: #6fae55;
+    --mp-logo-flesh: #e3f0b0;
+    --mp-logo-pit: #c98d5c;
+    --mp-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 36px -12px rgba(0, 0, 0, .6);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mp-skin: #08100b;
+  --mp-on-skin: #d8e8a0;
+  --mp-primary: #a6d65a;
+  --mp-primary-hover: #bce475;
+  --mp-on-primary: #11200f;
+  --mp-flesh: #263a1d;
+  --mp-on-flesh: #d8e8a0;
+  --mp-pit: #d9a273;
+  --mp-bg: #0e1811;
+  --mp-surface: #15221a;
+  --mp-surface-2: #0b130e;
+  --mp-line: #26382b;
+  --mp-ink: #e6efd6;
+  --mp-ink-soft: #a5b8a0;
+  --mp-focus: #bce475;
+  --mp-success: #6fcf8a;
+  --mp-warn: #f0b24d;
+  --mp-danger: #ff8d76;
+  --mp-av-1: #2c4222; --mp-av-1-ink: #d8e8a0;
+  --mp-av-2: #a6d65a; --mp-av-2-ink: #11200f;
+  --mp-av-3: #5a3e26; --mp-av-3-ink: #f0d5b8;
+  --mp-av-4: #1f3a2a; --mp-av-4-ink: #bfe08a;
+  --mp-av-5: #4a4a1e; --mp-av-5-ink: #f1e9a6;
+  --mp-logo-skin: #6fae55;
+  --mp-logo-flesh: #e3f0b0;
+  --mp-logo-pit: #c98d5c;
+  --mp-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 36px -12px rgba(0, 0, 0, .6);
+}
+
+/* ---------- Komponen ---------- */
+
+.mp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 18px;
+  border: 1px solid transparent; border-radius: var(--mp-r-pill);
+  font: 600 14px/1 var(--mp-font-body);
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s, transform .15s;
+}
+.mp-btn:active { transform: translateY(1px); }
+.mp-btn:focus-visible, .mp-input:focus-visible { outline: 3px solid var(--mp-focus); outline-offset: 2px; }
+.mp-btn--primary { background: var(--mp-primary); color: var(--mp-on-primary); }
+.mp-btn--primary:hover { background: var(--mp-primary-hover); }
+.mp-btn--soft { background: var(--mp-flesh); color: var(--mp-on-flesh); }
+.mp-btn--soft:hover { border-color: var(--mp-primary); }
+.mp-btn--ghost { background: transparent; color: var(--mp-ink); border-color: var(--mp-line); }
+.mp-btn--ghost:hover { background: var(--mp-surface-2); }
+.mp-btn--icon { width: 40px; padding: 0; }
+
+.mp-input {
+  height: 42px; width: 100%; padding: 0 14px;
+  background: var(--mp-surface); color: var(--mp-ink);
+  border: 1px solid var(--mp-line); border-radius: var(--mp-r-md);
+  font: 400 15px/1 var(--mp-font-body);
+}
+.mp-input::placeholder { color: var(--mp-ink-soft); }
+.mp-input:focus { border-color: var(--mp-primary); }
+
+.mp-badge {
+  display: inline-grid; place-items: center;
+  min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: var(--mp-r-pill);
+  background: var(--mp-primary); color: var(--mp-on-primary);
+  font: 700 11px/1 var(--mp-font-body);
+  font-variant-numeric: tabular-nums;
+}
+.mp-badge--soft { background: var(--mp-flesh); color: var(--mp-on-flesh); }
+.mp-badge--pit { background: var(--mp-pit); color: var(--mp-surface); }
+
+.mp-avatar {
+  --av: var(--mp-av-1); --av-ink: var(--mp-av-1-ink);
+  position: relative; flex: none;
+  display: inline-grid; place-items: center;
+  width: 36px; height: 36px; border-radius: 50% 50% 50% 38%;
+  background: var(--av); color: var(--av-ink);
+  font: 700 13px/1 var(--mp-font-display);
+}
+.mp-avatar[data-tone="1"] { --av: var(--mp-av-1); --av-ink: var(--mp-av-1-ink); }
+.mp-avatar[data-tone="2"] { --av: var(--mp-av-2); --av-ink: var(--mp-av-2-ink); }
+.mp-avatar[data-tone="3"] { --av: var(--mp-av-3); --av-ink: var(--mp-av-3-ink); }
+.mp-avatar[data-tone="4"] { --av: var(--mp-av-4); --av-ink: var(--mp-av-4-ink); }
+.mp-avatar[data-tone="5"] { --av: var(--mp-av-5); --av-ink: var(--mp-av-5-ink); }
+
+.mp-presence {
+  position: absolute; right: -2px; bottom: -2px;
+  width: 11px; height: 11px; border-radius: 50%;
+  background: var(--mp-success); border: 2px solid var(--mp-surface-2);
+}
+.mp-presence--away { background: var(--mp-warn); }
+.mp-presence--off { background: var(--mp-ink-soft); }
+
+.mp-bubble {
+  padding: 10px 14px;
+  background: var(--mp-surface); color: var(--mp-ink);
+  border: 1px solid var(--mp-line);
+  border-radius: 18px 18px 18px 6px;
+  font: 400 15px/1.5 var(--mp-font-body);
+  overflow-wrap: anywhere;
+}
+.mp-bubble--out {
+  background: var(--mp-primary); color: var(--mp-on-primary);
+  border-color: transparent;
+  border-radius: 18px 18px 6px 18px;
+}
+
+.mp-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 12px;
+  border: 1px solid var(--mp-line); border-radius: var(--mp-r-pill);
+  background: var(--mp-surface); color: var(--mp-ink);
+  font: 600 13px/1 var(--mp-font-body);
+  cursor: pointer;
+}
+.mp-chip[aria-pressed="true"], .mp-chip--on { background: var(--mp-flesh); color: var(--mp-on-flesh); border-color: transparent; }
+.mp-chip:focus-visible { outline: 3px solid var(--mp-focus); outline-offset: 2px; }
+
+.mp-logo-skin { fill: var(--mp-logo-skin); }
+.mp-logo-flesh { fill: var(--mp-logo-flesh); }
+.mp-logo-pit { fill: var(--mp-logo-pit); }

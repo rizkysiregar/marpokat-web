@@ -21,6 +21,23 @@ docker run --rm -p 8000:8000 -v "$PWD":/app -w /app composer:2 php artisan serve
 
 With a PHP 8.4 install: `composer install && php artisan key:generate && npm ci && npm run dev` and `php artisan serve`.
 
+## Theme
+
+The look is the Marpokat theme (the avocado: skin for structure and actions, flesh for soft backgrounds, pit for the warm accent),
+as specified in `MARPOKAT-THEME.md`:
+
+- `resources/css/marpokat-theme.css` is the theme **unchanged**: `--mp-*` tokens for light and dark and the `.mp-*` components.
+  It follows the system (`prefers-color-scheme`) until someone presses the toggle, which sets `data-theme` on `<html>` and
+  remembers it (`public/theme-init.js` applies it before the first paint, so there is no flash).
+- `resources/css/site.css` is what the website adds: Tailwind colours mapped to the tokens (`bg-mp-surface`, `text-mp-soft`, ...),
+  and the few things the theme does not define (danger button, status badges, alerts). **There is no `dark:` rule anywhere**:
+  everything follows the tokens.
+- The fonts (Bricolage Grotesque, Figtree) come from npm and are served by this site, not from Google, because the CSP allows
+  nothing else. No inline `style` either, for the same reason: sizes are classes.
+- Components: `<x-logo>`, `<x-brand>`, `<x-avatar>` (the drop shape, five tones), `<x-field>`.
+- `tests/Unit/ThemeContrastTest.php` measures WCAG contrast of every text pair of the theme, in both modes, from the CSS itself
+  (the spec says it was never measured). Change a colour and a test tells you if it stopped being readable.
+
 ## Tests
 
 ```bash

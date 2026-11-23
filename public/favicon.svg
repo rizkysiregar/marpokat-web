@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .s { fill: #1e3b29 } .f { fill: #d8e8a0 } .p { fill: #8a5732 }
+    @media (prefers-color-scheme: dark) { .s { fill: #6fae55 } .f { fill: #e3f0b0 } .p { fill: #c98d5c } }
+  </style>
+  <path class="s" d="M32 3C24 3 20 12 19 20 18 26 8 31 8 43c0 11 10 18 24 18s24-7 24-18c0-12-10-17-11-23C44 12 40 3 32 3z"/>
+  <path class="f" d="M32 9c-5.500 0-8 6-8.500 13S14 33 14 43c0 8 7.500 13 18 13s18-5 18-13c0-10-9-14-9.500-21S37.500 9 32 9z"/>
+  <circle class="p" cx="32" cy="41" r="10"/>
+  <path class="p" d="M25.500 47.500 22.500 54l8-4z"/>
+</svg>

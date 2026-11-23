@@ -1,33 +1,39 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('partials.head')
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', 'Dashboard') · Marpokat</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-dvh bg-slate-50 dark:bg-slate-950">
-<header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-    <nav class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3" aria-label="Main">
-        <div class="flex items-center gap-5 text-sm">
-            <a href="{{ route('projects.index') }}" class="text-lg font-bold tracking-tight text-slate-900 no-underline dark:text-white">Marpokat</a>
-            <a href="{{ route('projects.index') }}">Projects</a>
-            <a href="{{ route('docs') }}">Docs</a>
-            <a href="{{ route('account') }}">Account</a>
-            @if ($account['is_platform_admin'] ?? false)<a href="{{ route('admin') }}">Admin</a>@endif
+<body class="min-h-dvh">
+{{-- the top bar is the "rail" of the theme: the dark skin of the avocado --}}
+<header class="bg-mp-skin text-mp-on-skin">
+    {{-- phone: the brand and the actions on the first row, the links under them; wider: all on one row --}}
+    <nav class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3" aria-label="Main">
+        <div class="order-1">
+            <x-brand :onskin="true" :href="route('projects.index')" />
         </div>
-        <div class="flex items-center gap-3 text-sm">
-            <span class="hidden text-slate-500 sm:inline dark:text-slate-400">{{ $account['email'] ?? '' }}</span>
-            <form method="post" action="{{ route('logout') }}">@csrf<button class="btn btn-secondary">Sign out</button></form>
+        <div class="order-3 flex w-full flex-wrap items-center gap-1 sm:order-2 sm:ml-2 sm:w-auto sm:border-l sm:border-mp-on-skin/25 sm:pl-3">
+            <a href="{{ route('projects.index') }}" class="bar-link" @if(request()->routeIs('projects.*')) aria-current="page" @endif>Projects</a>
+            <a href="{{ route('docs') }}" class="bar-link">Docs</a>
+            <a href="{{ route('account') }}" class="bar-link" @if(request()->routeIs('account*')) aria-current="page" @endif>Account</a>
+            @if ($account['is_platform_admin'] ?? false)<a href="{{ route('admin') }}" class="bar-link" @if(request()->routeIs('admin*')) aria-current="page" @endif>Admin</a>@endif
+        </div>
+        <div class="order-2 ml-auto flex items-center gap-2 text-sm sm:order-3">
+            @include('partials.theme-toggle', ['onskin' => true])
+            <a href="{{ route('account') }}" class="flex items-center gap-2 no-underline hover:no-underline" aria-label="Your account, {{ $account['email'] ?? '' }}">
+                <x-avatar :name="$account['name'] ?? ''" :size="34" :tone="1" />
+                <span class="hidden max-w-[12rem] truncate text-mp-on-skin/80 md:inline">{{ $account['email'] ?? '' }}</span>
+            </a>
+            <form method="post" action="{{ route('logout') }}">@csrf<button class="mp-btn mp-btn--onskin" data-busy="Signing out…">Sign out</button></form>
         </div>
     </nav>
 </header>
 <main class="mx-auto max-w-5xl px-4 py-8">
     @if (! ($account['email_verified'] ?? true))
-        <div role="alert" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-            <span>Confirm your e-mail address to create projects. We sent a link to <strong>{{ $account['email'] }}</strong>.</span>
-            <form method="post" action="{{ route('verification.resend') }}">@csrf<button class="btn btn-secondary">Send it again</button></form>
+        <div role="alert" class="alert alert--warn mb-4 flex-wrap items-center justify-between">
+            <span class="min-w-0 flex-1">Confirm your e-mail address to create projects. We sent a link to <strong>{{ $account['email'] }}</strong>.</span>
+            <form method="post" action="{{ route('verification.resend') }}">@csrf<button class="mp-btn mp-btn--ghost" data-busy="Sending…">Send it again</button></form>
         </div>
     @endif
     @include('partials.messages')

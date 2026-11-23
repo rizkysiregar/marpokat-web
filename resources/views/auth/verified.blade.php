@@ -1,15 +1,12 @@
-@extends('layouts.site')
+@extends('layouts.auth')
 @section('title', 'E-mail confirmation')
-@section('content')
-<div class="mx-auto max-w-md text-center">
-    @if ($ok)
-        <h1 class="text-2xl font-bold">E-mail confirmed</h1>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">You can create projects now.</p>
-        <a href="{{ route('projects.index') }}" class="btn btn-primary mt-6">Go to your projects</a>
-    @else
-        <h1 class="text-2xl font-bold">This link does not work</h1>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">It was already used, or it is older than 24 hours. Sign in and ask for a new one.</p>
-        <a href="{{ route('login') }}" class="btn btn-primary mt-6">Sign in</a>
-    @endif
-</div>
+@section('heading', $ok ? 'E-mail confirmed' : 'This link does not work')
+@section('card')
+@if ($ok)
+    <p class="text-center">Thank you. You can create projects now.</p>
+    <a href="{{ route('projects.index') }}" class="mp-btn mp-btn--primary mt-5 w-full">Go to your projects</a>
+@else
+    <p class="text-center">It was already used, or it is older than 24 hours. Sign in and ask for a new one.</p>
+    <a href="{{ route('login') }}" class="mp-btn mp-btn--primary mt-5 w-full">Sign in</a>
+@endif
 @endsection
