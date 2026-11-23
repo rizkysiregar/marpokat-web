@@ -3,19 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Services\Console\ConsoleClient;
+use App\Services\Turnstile;
 use Illuminate\Http\Request;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly ConsoleClient $console) {}
+    public function __construct(private readonly ConsoleClient $console, private readonly Turnstile $turnstile) {}
 
     public function registerForm()
     {
-        return view('auth.register');
+        return config('marpokat.registration_open') ? view('auth.register') : view('auth.closed');
     }
 
     public function register(Request $request)
     {
+        // closed means closed: not only the page, the form too
+        abort_unless(config('marpokat.registration_open'), 403, 'Sign up is closed for now.');
+        $this->turnstile->assert($request);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'max:254'],
@@ -90,6 +94,7 @@ class AuthController extends Controller
 
     public function forgot(Request $request)
     {
+        $this->turnstile->assert($request);
         $data = $request->validate(['email' => ['required', 'string', 'max:254']]);
         $this->console->forgotPassword($data['email']);
 

@@ -12,5 +12,5 @@
 @endsection
 @section('below')
 <p><a href="{{ route('password.request') }}">Forgot your password?</a></p>
-<p>New here? <a href="{{ route('register') }}">Create an account</a></p>
+@if (config('marpokat.registration_open'))<p>New here? <a href="{{ route('register') }}">Create an account</a></p>@endif
 @endsection

@@ -16,7 +16,11 @@
                 <a href="{{ route('projects.index') }}" class="mp-btn mp-btn--primary">Dashboard</a>
             @else
                 <a href="{{ route('login') }}" class="nav-link hidden sm:inline" @if(request()->routeIs('login')) aria-current="page" @endif>Sign in</a>
-                <a href="{{ route('register') }}" class="mp-btn mp-btn--primary">Get started</a>
+                @if (config('marpokat.registration_open'))
+                    <a href="{{ route('register') }}" class="mp-btn mp-btn--primary">Get started</a>
+                @else
+                    <a href="{{ route('login') }}" class="mp-btn mp-btn--primary">Sign in</a>
+                @endif
             @endif
         </div>
     </nav>
@@ -30,7 +34,11 @@
 <footer class="border-t border-mp-line py-8">
     <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 text-sm text-mp-soft">
         <x-brand />
-        <span>© {{ date('Y') }} Marpokat</span>
+        <nav class="flex flex-wrap items-center gap-x-5 gap-y-1" aria-label="Legal">
+            <a href="{{ route('terms') }}" class="soft">Terms</a>
+            <a href="{{ route('privacy') }}" class="soft">Privacy</a>
+            <span>© {{ date('Y') }} Marpokat</span>
+        </nav>
     </div>
 </footer>
 </body>

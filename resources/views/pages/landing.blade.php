@@ -7,7 +7,7 @@
         <h1 class="mt-4 text-4xl leading-[1.05] sm:text-5xl">Add chat to your app in an afternoon.</h1>
         <p class="soft mt-5 max-w-xl text-lg">Direct messages, groups, photos and videos, reactions and push notifications, for your web and Android apps. Your app keeps its own users: Marpokat only carries the conversations.</p>
         <div class="mt-8 flex flex-wrap gap-3">
-            <a href="{{ route('register') }}" class="mp-btn mp-btn--primary">Create a free account</a>
+            @if (config('marpokat.registration_open'))<a href="{{ route('register') }}" class="mp-btn mp-btn--primary">Create a free account</a>@else<a href="{{ route('login') }}" class="mp-btn mp-btn--primary">Sign in</a>@endif
             <a href="{{ route('docs') }}" class="mp-btn mp-btn--ghost">Read the docs</a>
         </div>
     </div>
@@ -44,6 +44,6 @@
     <x-logo class="size-14" aria-hidden="true" role="presentation" />
     <h2 class="text-3xl text-mp-on-skin">Ready when your app is.</h2>
     <p class="max-w-md text-mp-on-skin/80">Make an account, create a project, and have your first message going through before the coffee is cold.</p>
-    <a href="{{ route('register') }}" class="mp-btn mp-btn--soft">Get your API key</a>
+    @if (config('marpokat.registration_open'))<a href="{{ route('register') }}" class="mp-btn mp-btn--soft">Get your API key</a>@endif
 </section>
 @endsection

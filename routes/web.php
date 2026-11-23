@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PageController::class, 'landing'])->name('landing');
 Route::get('/docs', [PageController::class, 'docs'])->name('docs');
+Route::get('/terms', [PageController::class, 'terms'])->name('terms');
+Route::get('/privacy', [PageController::class, 'privacy'])->name('privacy');
 
 // not signed in
 // every page with a form carries a token tied to the session: a browser must never show an old copy of it
