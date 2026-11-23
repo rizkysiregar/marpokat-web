@@ -11,7 +11,8 @@ Route::get('/', [PageController::class, 'landing'])->name('landing');
 Route::get('/docs', [PageController::class, 'docs'])->name('docs');
 
 // not signed in
-Route::middleware('guest.only')->group(function () {
+// every page with a form carries a token tied to the session: a browser must never show an old copy of it
+Route::middleware(['guest.only', 'no.store'])->group(function () {
     Route::get('/register', [AuthController::class, 'registerForm'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
     Route::get('/login', [AuthController::class, 'loginForm'])->name('login');
@@ -22,7 +23,7 @@ Route::middleware('guest.only')->group(function () {
     Route::post('/reset-password', [AuthController::class, 'reset'])->middleware('throttle:10,1');
 });
 // the link in the e-mail works whether or not the visitor is signed in
-Route::get('/verify-email', [AuthController::class, 'verify'])->name('verification.verify')->middleware('throttle:20,1');
+Route::get('/verify-email', [AuthController::class, 'verify'])->name('verification.verify')->middleware(['throttle:20,1', 'no.store']);
 
 Route::middleware(['signed.in', 'no.store'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

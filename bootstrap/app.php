@@ -8,6 +8,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Services\Console\ConsoleClient;
 use App\Services\Console\ConsoleException;
 use Illuminate\Foundation\Application;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
@@ -39,6 +40,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontReportWhen(fn (\Throwable $e) => $e instanceof ConsoleException && ! $e->unreachable());
         // never put these back into a form after an error
         $exceptions->dontFlash(['password', 'current_password', 'new_password', 'password_confirmation', 'service_account']);
+        // 419: the form belonged to a session that is gone (an old tab, the Back button, a cookie that expired).
+        // Say so on the page the person came from, with a fresh form, instead of a bare error page.
+        // (Laravel has turned the token mismatch into an HttpException 419 by the time it gets here)
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419) {
+                return null;
+            }
+            $fallback = $request->session()->has(ConsoleClient::SESSION_KEY) ? route('projects.index') : route('login');
+            // back to the page the form was on, but never to another site
+            $previous = url()->previous($fallback);
+            $target = parse_url($previous, PHP_URL_HOST) === $request->getHost() ? $previous : $fallback;
+
+            return redirect()->to($target)->with('status', 'That page had expired. Please try again.');
+        });
         // What the server says no to becomes something a person can read, never a stack trace.
         $exceptions->render(function (ConsoleException $e, Request $request) {
             // 401 from a call that needs a session means the session ended; at sign in it only means wrong credentials

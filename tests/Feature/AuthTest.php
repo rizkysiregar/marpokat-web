@@ -101,6 +101,22 @@ class AuthTest extends ConsoleTestCase
         $this->assertNull(session(ConsoleClient::SESSION_KEY));
     }
 
+    public function test_the_pages_with_forms_are_never_kept_by_a_browser(): void
+    {
+        foreach (['/login', '/register', '/forgot-password', '/reset-password?token=x'] as $path) {
+            $this->get($path)->assertOk();
+            $this->assertStringContainsString('no-store', $this->get($path)->headers->get('Cache-Control'), $path);
+        }
+    }
+
+    public function test_an_expired_form_is_explained_on_the_form_not_with_a_bare_419(): void
+    {
+        \Illuminate\Support\Facades\Route::middleware('web')->post('/_expired', fn () => throw new \Illuminate\Session\TokenMismatchException('CSRF token mismatch.'));
+
+        $this->from('/login')->post('/_expired')->assertRedirect('/login')->assertSessionHas('status', 'That page had expired. Please try again.');
+        $this->get('/login')->assertSee('That page had expired');
+    }
+
     public function test_a_signed_in_visitor_does_not_see_the_sign_in_pages(): void
     {
         $this->signedIn()->get('/login')->assertRedirect('/app');
