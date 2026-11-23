@@ -7,7 +7,7 @@
     <form method="post" action="{{ route('password.request') }}" class="mt-6 space-y-4">
         @csrf
         <x-field name="email" label="E-mail" type="email" autocomplete="email" maxlength="254" />
-        <button class="btn btn-primary w-full">Send the link</button>
+        <button class="btn btn-primary w-full" data-busy="Sending…">Send the link</button>
     </form>
 </div>
 @endsection

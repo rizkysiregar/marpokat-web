@@ -67,7 +67,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put(ConsoleClient::SESSION_KEY, $session['token']);
 
-        return redirect()->intended(route('projects.index'));
+        return redirect()->intended(route('projects.index'))->with('status', 'Welcome back, '.($session['account']['name'] ?? '').'.');
     }
 
     public function logout(Request $request)

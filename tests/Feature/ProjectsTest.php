@@ -16,7 +16,8 @@ class ProjectsTest extends ConsoleTestCase
             self::BASE.'/projects' => Http::response($this->project() + ['api_secret' => 'mps_TOPSECRET'], 201),
         ]);
 
-        $response = $this->signedIn()->post('/app/projects', ['name' => 'My App'])->assertRedirect('/app/projects/'.self::ID);
+        $response = $this->signedIn()->post('/app/projects', ['name' => 'My App'])->assertRedirect('/app/projects/'.self::ID)
+            ->assertSessionHas('status', 'Project created. Copy the API secret below now: it is shown only once.');
         $this->assertSame(['name' => 'My App'], $this->lastRequest('POST', '/projects')->data());
 
         // the page after it shows the secret ...

@@ -29,6 +29,7 @@ class ProjectController extends Controller
 
         // the secret is shown once, on the next page, and is not kept anywhere after it
         return redirect()->route('projects.show', $project['id'])
+            ->with('status', 'Project created. Copy the API secret below now: it is shown only once.')
             ->with('secret', ['value' => $project['api_secret'], 'created' => true]);
     }
 
@@ -61,7 +62,9 @@ class ProjectController extends Controller
         $data = $request->validate(['password' => ['required', 'string', 'max:1024']]);
         $secret = $this->console->rotateSecret($id, $data['password']);
 
-        return redirect()->route('projects.show', $id)->with('secret', ['value' => $secret, 'created' => false]);
+        return redirect()->route('projects.show', $id)
+            ->with('status', 'A new secret was made. Copy it below now: it is shown only once.')
+            ->with('secret', ['value' => $secret, 'created' => false]);
     }
 
     public function setPush(Request $request, string $id)

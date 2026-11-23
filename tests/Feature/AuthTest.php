@@ -117,6 +117,33 @@ class AuthTest extends ConsoleTestCase
         $this->get('/login')->assertSee('That page had expired');
     }
 
+    public function test_redirects_stay_on_https_even_when_the_proxy_in_front_says_http(): void
+    {
+        // Cloudflare speaks https to the visitor; the ingress speaks http to the pod and says so. APP_URL decides.
+        config(['app.url' => 'https://app.example.test']);
+        (new \App\Providers\AppServiceProvider($this->app))->boot();
+        $this->fakeConsole([
+            self::BASE.'/auth/login' => Http::response(['token' => 'mpc_abc', 'expires_at' => '2026-11-23T20:00:00Z', 'account' => $this->account()]),
+        ]);
+
+        $response = $this->withHeader('X-Forwarded-Proto', 'http')->withHeader('Host', 'app.example.test')
+            ->post('/login', ['email' => 'ani@example.com', 'password' => 'a-good-password']);
+
+        $response->assertRedirect();
+        $this->assertStringStartsWith('https://', $response->headers->get('Location'));
+        $this->assertStringContainsString('/app', $response->headers->get('Location'));
+    }
+
+    public function test_signing_in_welcomes_the_person_by_name(): void
+    {
+        $this->fakeConsole([
+            self::BASE.'/auth/login' => Http::response(['token' => 'mpc_abc', 'expires_at' => '2026-11-23T20:00:00Z', 'account' => $this->account(['name' => 'Ani'])]),
+        ]);
+
+        $this->post('/login', ['email' => 'ani@example.com', 'password' => 'a-good-password'])->assertSessionHas('status', 'Welcome back, Ani.');
+        $this->get('/app')->assertSee('Welcome back, Ani.');
+    }
+
     public function test_a_signed_in_visitor_does_not_see_the_sign_in_pages(): void
     {
         $this->signedIn()->get('/login')->assertRedirect('/app');

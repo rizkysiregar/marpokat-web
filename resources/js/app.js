@@ -14,6 +14,28 @@ document.addEventListener('click', async (event) => {
     }
 });
 
+// A form that was sent shows that it was: its button is disabled and says what is going on, so that nobody waits at a
+// page that seems to do nothing (or sends it twice). <button data-busy="Creating project…"> says it in its own words.
+document.addEventListener('submit', (event) => {
+    if (event.defaultPrevented) return;
+    const form = event.target;
+    for (const button of form.querySelectorAll('button:not([type=button]), input[type=submit]')) {
+        if (button.dataset.original === undefined) button.dataset.original = button.textContent;
+        button.textContent = button.dataset.busy || 'Please wait…';
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+    }
+});
+
+// Coming back with the Back button shows the page as it was left: the buttons must work again.
+window.addEventListener('pageshow', () => {
+    for (const button of document.querySelectorAll('button[data-original]')) {
+        button.textContent = button.dataset.original;
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+    }
+});
+
 // Forms that ask "are you sure": <form data-confirm="Switch the project off?">
 document.addEventListener('submit', (event) => {
     const message = event.target.dataset?.confirm;

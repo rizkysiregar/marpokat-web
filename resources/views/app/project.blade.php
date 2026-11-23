@@ -44,7 +44,7 @@
             <input id="rotate-password" name="password" type="password" class="input" autocomplete="current-password" required>
             @error('password')<p class="error">{{ $message }}</p>@enderror
         </div>
-        <button class="btn btn-secondary">Make a new secret</button>
+        <button class="btn btn-secondary" data-busy="Making a new secret…">Make a new secret</button>
     </form>
 </section>
 
@@ -68,7 +68,7 @@
             <label class="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" name="client_can_create_group" value="1" @checked($project['client_can_create_group'] ?? false)> Create groups</label>
             <p class="hint">Off is the safe choice: your backend decides who can talk to whom.</p>
         </fieldset>
-        <button class="btn btn-primary">Save</button>
+        <button class="btn btn-primary" data-busy="Saving…">Save</button>
     </form>
 </section>
 
