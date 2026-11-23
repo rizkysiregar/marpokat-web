@@ -7,6 +7,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * The only way this app reads or writes data: the Marpokat server's Console API (spec/console.yaml).
@@ -201,11 +202,17 @@ class ConsoleClient
                 default => $request->send($method, $path, $body === null ? [] : ['json' => $body]),
             };
         } catch (ConnectionException $e) {
+            // the person sees "cannot reach Marpokat"; the log says why (refused, timed out, name not found)
+            Log::warning('Console API unreachable', ['path' => $path, 'reason' => $e->getMessage()]);
             throw new ConsoleException(0, 'unreachable', 'Marpokat could not be reached.');
         }
 
         if ($response->successful()) {
             return $response->json() ?? [];
+        }
+
+        if ($response->serverError()) {
+            Log::warning('Console API answered with an error', ['path' => $path, 'status' => $response->status(), 'body' => substr($response->body(), 0, 300)]);
         }
 
         throw $this->failure($response);

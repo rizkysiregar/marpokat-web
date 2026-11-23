@@ -48,6 +48,30 @@ class PublicPagesTest extends ConsoleTestCase
         $this->signedIn()->get('/app')->assertStatus(503)->assertSee('cannot reach Marpokat');
     }
 
+    public function test_the_log_says_why_the_server_could_not_be_reached(): void
+    {
+        \Illuminate\Support\Facades\Log::spy();
+        Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 7: Connection refused'));
+
+        $this->signedIn()->get('/app')->assertStatus(503);
+
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(
+            fn ($message, $context) => $message === 'Console API unreachable' && str_contains($context['reason'], 'Connection refused') && $context['path'] === '/me'
+        )->once();
+    }
+
+    public function test_a_server_error_from_the_console_api_is_logged_with_its_answer(): void
+    {
+        \Illuminate\Support\Facades\Log::spy();
+        Http::fake([self::BASE.'/me' => Http::response('boom', 500)]);
+
+        $this->signedIn()->get('/app')->assertStatus(503);
+
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(
+            fn ($message, $context) => $message === 'Console API answered with an error' && $context['status'] === 500 && $context['body'] === 'boom'
+        )->once();
+    }
+
     public function test_the_health_check_answers(): void
     {
         $this->get('/up')->assertOk();
