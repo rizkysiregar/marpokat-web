@@ -29,6 +29,9 @@ RUN cp .env.example .env && php artisan key:generate --no-interaction
 CMD ["php", "artisan", "test", "--compact"]
 
 FROM docker.io/dunglas/frankenphp:1-php8.4-alpine AS runtime
+# Links the GHCR package to this repository (it then shows under the repo's Packages and inherits its access)
+LABEL org.opencontainers.image.source="https://github.com/rizkysiregar/marpokat-web" \
+      org.opencontainers.image.description="Marpokat website (Laravel frontend for the Console API)"
 # no database, no cache server: the only dynamic thing is the Console API of the Marpokat server
 ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr SESSION_DRIVER=cookie CACHE_STORE=array QUEUE_CONNECTION=sync \
     SERVER_NAME=:8080 XDG_CONFIG_HOME=/tmp XDG_DATA_HOME=/tmp
