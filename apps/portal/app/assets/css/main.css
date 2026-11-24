@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+@import '@marpokat/theme/fonts.css';
+/* the theme sits in the components layer: Tailwind utilities (p-4, w-full, ...) still win over it, as they should */
+@import '@marpokat/theme/marpokat-theme.css' layer(components);
+@import './site.css';
+
+/* Markdown pages (docs, legal): the typography plugin, coloured by the tokens */
+@layer components {
+  .prose-mp {
+    --tw-prose-body: var(--mp-ink);
+    --tw-prose-headings: var(--mp-ink);
+    --tw-prose-links: var(--mp-primary);
+    --tw-prose-bold: var(--mp-ink);
+    --tw-prose-bullets: var(--mp-ink-soft);
+    --tw-prose-counters: var(--mp-ink-soft);
+    --tw-prose-code: var(--mp-ink);
+    --tw-prose-pre-code: var(--mp-on-skin);
+    --tw-prose-pre-bg: var(--mp-skin);
+    --tw-prose-hr: var(--mp-line);
+    --tw-prose-quotes: var(--mp-ink-soft);
+  }
+  .prose-mp :where(h2, h3) {
+    font-family: var(--mp-font-display);
+  }
+  .prose-mp :where(code):not(:where(pre code)) {
+    border-radius: 6px;
+    background: var(--mp-surface-2);
+    border: 1px solid var(--mp-line);
+    padding: 1px 6px;
+    font-weight: 500;
+  }
+  .prose-mp :where(code):not(:where(pre code))::before,
+  .prose-mp :where(code):not(:where(pre code))::after {
+    content: none;
+  }
+  .prose-mp :where(pre) {
+    border-radius: var(--mp-r-md);
+  }
+}

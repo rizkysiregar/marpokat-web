@@ -1,11 +1,7 @@
 * text=auto eol=lf
 
-*.blade.php diff=html
 *.css diff=css
 *.html diff=html
 *.md diff=markdown
-*.php diff=php
-
-/.github export-ignore
-CHANGELOG.md export-ignore
-.styleci.yml export-ignore
+# generated from spec/console.yaml of the marpokat repo: review the spec, not this
+packages/console-client/src/schema.d.ts linguist-generated=true -diff

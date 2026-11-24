@@ -1,0 +1,23 @@
+{
+  "name": "@marpokat/console-client",
+  "private": true,
+  "type": "module",
+  "description": "Typed client of the Marpokat Console API, generated from spec/console.yaml (a copy of marpokat/spec/console.yaml).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "sync-spec": "cp ../../../marpokat/spec/console.yaml spec/console.yaml",
+    "gen": "openapi-typescript spec/console.yaml -o src/schema.d.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.1"
+  }
+}
