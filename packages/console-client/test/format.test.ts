@@ -35,3 +35,20 @@ describe('format', () => {
     expect(auditIsWarning('login')).toBe(false)
   })
 })
+
+describe('labels and commands', () => {
+  it('names the project labels', async () => {
+    const { environmentName, environmentOptions } = await import('../src/format')
+    expect(environmentName('staging')).toBe('Staging')
+    expect(environmentName(null)).toBe('')
+    expect(environmentName('')).toBe('')
+    expect(environmentOptions.map((o) => o.value)).toEqual(['', 'development', 'staging', 'production'])
+  })
+  it('writes the demote command', async () => {
+    const { demoteCommand } = await import('../src/format')
+    expect(demoteCommand('a@b.co', 'marpokat')).toBe(
+      'kubectl -n marpokat exec deploy/marpokat-api -- marpokat account demote --email a@b.co',
+    )
+    expect(demoteCommand('a@b.co')).toContain('-n <namespace>')
+  })
+})

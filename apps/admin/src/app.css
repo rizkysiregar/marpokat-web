@@ -209,3 +209,40 @@ a.mp-list-row:hover {
 .mp-gap-lg {
   gap: 24px;
 }
+.mp-env--development {
+  background: color-mix(in srgb, var(--mp-pit) 12%, var(--mp-surface));
+  color: var(--mp-pit);
+  border-color: color-mix(in srgb, var(--mp-pit) 35%, var(--mp-line));
+}
+.mp-env--staging {
+  background: color-mix(in srgb, var(--mp-warn) 12%, var(--mp-surface));
+  color: var(--mp-warn);
+  border-color: color-mix(in srgb, var(--mp-warn) 35%, var(--mp-line));
+}
+.mp-env--production {
+  background: var(--mp-flesh);
+  color: var(--mp-on-flesh);
+  border-color: transparent;
+}
+.mp-command {
+  display: block;
+  padding: 12px 14px;
+  border-radius: var(--mp-r-md);
+  background: var(--mp-skin);
+  color: var(--mp-on-skin);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.mp-dialog {
+  width: min(32rem, calc(100vw - 32px));
+}
+.mp-filter {
+  min-width: 10rem;
+}
+
+.mp-page a:not(.q-btn):not(.mp-list-row):not(.mp-back) {
+  color: var(--mp-primary);
+  text-underline-offset: 3px;
+}

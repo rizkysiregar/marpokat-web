@@ -1,4 +1,5 @@
 {
   "environment": "local",
-  "portalUrl": "http://localhost:3000"
+  "portalUrl": "http://localhost:3000",
+  "kubernetesNamespace": ""
 }
