@@ -3,6 +3,7 @@ import { unwrap, type ProjectWithSecret } from '@marpokat/console-client'
 import { useQueryClient } from '@tanstack/vue-query'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
+const back = { to: '/app', label: 'Projects' }
 useSeoMeta({ title: 'New project' })
 
 const queryClient = useQueryClient()
@@ -54,15 +55,21 @@ async function copy(what: 'key' | 'secret', text: string) {
         </div>
       </div>
       <div class="mt-6 flex flex-wrap gap-3">
-        <NuxtLink to="/app" class="mp-btn mp-btn--primary">I saved it, go to my projects</NuxtLink>
+        <NuxtLink :to="`/app/projects/${created.id}`" class="mp-btn mp-btn--primary"
+          >I saved it, open the project</NuxtLink
+        >
         <NuxtLink to="/docs" class="mp-btn mp-btn--ghost">What next?</NuxtLink>
       </div>
     </template>
     <template v-else>
-      <h1 class="text-3xl">New project</h1>
-      <p class="soft mt-2">One project is one app: its own API key, users and conversations.</p>
+      <PageHeader
+        title="New project"
+        subtitle="One project is one app: its own API key, users and conversations."
+        :back="back.to"
+        :back-label="back.label"
+      />
       <FormAlert v-if="form.formError.value" class="mt-4">{{ form.formError.value }}</FormAlert>
-      <form class="card card--raised mt-4 space-y-4" novalidate @submit.prevent="create">
+      <form class="ws-section mt-4 space-y-4 p-6" novalidate @submit.prevent="create">
         <FormField
           v-model="form.values.name"
           name="name"

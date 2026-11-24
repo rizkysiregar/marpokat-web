@@ -16,3 +16,7 @@ export const registerSchema = z.object({ name, email, password: newPassword })
 export const forgotSchema = z.object({ email })
 export const resetSchema = z.object({ password: newPassword })
 export const projectSchema = z.object({ name: z.string().trim().min(1, 'Name the project.').max(100) })
+export const nameSchema = z.object({ name })
+export const passwordChangeSchema = z
+  .object({ current: z.string().min(1, 'Enter your current password.'), next: newPassword, repeat: z.string() })
+  .refine((v) => v.next === v.repeat, { path: ['repeat'], message: 'The two new passwords are not the same.' })

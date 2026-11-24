@@ -1,0 +1,415 @@
+<!--
+  One project. What can change and what cannot (marpokat spec/console.yaml):
+  - name, and whether apps may open conversations themselves: change freely
+  - slug and API key: fixed (apps in people's phones already carry the key)
+  - API secret: never shown again, only replaced (rotation, with the password)
+  - push credentials: set, replace or remove (with the password); only their Firebase project and e-mail are shown
+  - on / off: with the password
+-->
+<script setup lang="ts">
+import {
+  BellRing,
+  KeyRound,
+  MessageSquareText,
+  MessagesSquare,
+  PowerOff,
+  Power,
+  RefreshCw,
+  Users,
+} from 'lucide-vue-next'
+import { errorMessage, unwrap, type ProjectDetail, type PushStatus } from '@marpokat/console-client'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
+
+definePageMeta({ layout: 'dashboard', middleware: 'auth' })
+
+const route = useRoute()
+const id = computed(() => String(route.params.id))
+const api = useApi()
+const queryClient = useQueryClient()
+const { show } = useSnackbar()
+const { config, load } = useSiteConfig()
+onMounted(() => load())
+
+const {
+  data: project,
+  isPending,
+  error,
+} = useQuery({
+  queryKey: computed(() => ['project', id.value]),
+  queryFn: () => unwrap(api.GET('/projects/{project_id}', { params: { path: { project_id: id.value } } })),
+})
+const { data: push } = useQuery({
+  queryKey: computed(() => ['project', id.value, 'push']),
+  queryFn: () => unwrap(api.GET('/projects/{project_id}/push', { params: { path: { project_id: id.value } } })),
+})
+useSeoMeta({ title: () => project.value?.name ?? 'Project' })
+
+const path = computed(() => ({ path: { project_id: id.value } }))
+
+/** After a change: the answer is the new state of the project; keep the usage numbers we had. */
+function remember(p: Partial<ProjectDetail>) {
+  queryClient.setQueryData<ProjectDetail>(['project', id.value], (old) =>
+    old ? { ...old, ...p } : (p as ProjectDetail),
+  )
+  queryClient.invalidateQueries({ queryKey: ['projects'] })
+}
+
+// --- name
+const editingName = ref(false)
+const nameForm = useForm(projectSchema, { name: '' })
+function startRename() {
+  nameForm.values.name = project.value?.name ?? ''
+  nameForm.clearErrors()
+  editingName.value = true
+}
+async function saveName() {
+  const ok = await nameForm.submit(async (d) => {
+    remember(await unwrap(api.PATCH('/projects/{project_id}', { params: path.value, body: { name: d.name } })))
+  })
+  if (ok) {
+    editingName.value = false
+    show('Name saved')
+  }
+}
+
+// --- what apps may do: saved as soon as a switch is flipped
+const savingPermission = ref<string | null>(null)
+async function setPermission(field: 'client_can_create_dm' | 'client_can_create_group', value: boolean) {
+  savingPermission.value = field
+  try {
+    remember(await unwrap(api.PATCH('/projects/{project_id}', { params: path.value, body: { [field]: value } })))
+    show('Saved. Apps see the change within 30 seconds.')
+  } catch (e) {
+    show(errorMessage(e), 'error')
+  } finally {
+    savingPermission.value = null
+  }
+}
+
+// --- secret
+const rotateOpen = ref(false)
+const newSecret = ref('')
+async function rotate(password: string) {
+  const r = await unwrap(api.POST('/projects/{project_id}/rotate-secret', { params: path.value, body: { password } }))
+  newSecret.value = r.api_secret ?? ''
+}
+
+// --- push
+const pushOpen = ref(false)
+const pushForm = reactive({ serviceAccount: '', password: '', error: '', fieldError: '', busy: false })
+function openPush() {
+  Object.assign(pushForm, { serviceAccount: '', password: '', error: '', fieldError: '', busy: false })
+  pushOpen.value = true
+}
+async function readFile(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (file) pushForm.serviceAccount = await file.text()
+}
+async function savePush() {
+  pushForm.error = pushForm.fieldError = ''
+  if (!pushForm.serviceAccount.trim())
+    return (pushForm.fieldError = 'Paste the service account key, or choose its file.')
+  if (!pushForm.password) return (pushForm.error = 'Enter your password.')
+  pushForm.busy = true
+  try {
+    const st = await unwrap(
+      api.PUT('/projects/{project_id}/push', {
+        params: path.value,
+        body: { service_account: pushForm.serviceAccount, password: pushForm.password },
+      }),
+    )
+    queryClient.setQueryData<PushStatus>(['project', id.value, 'push'], st)
+    remember({ push_configured: true })
+    pushOpen.value = false
+    show('Push credentials saved')
+  } catch (e) {
+    const err = e as { code?: string; fields?: Record<string, string> }
+    if (err.fields?.service_account) pushForm.fieldError = err.fields.service_account
+    else pushForm.error = err.code === 'wrong_password' ? 'That password is not right.' : errorMessage(e)
+    pushForm.password = ''
+  } finally {
+    pushForm.busy = false
+  }
+}
+const removePushOpen = ref(false)
+async function removePush(password: string) {
+  await unwrap(api.DELETE('/projects/{project_id}/push', { params: path.value, body: { password } }))
+  queryClient.setQueryData<PushStatus>(['project', id.value, 'push'], { configured: false })
+  remember({ push_configured: false })
+  show('Push credentials removed')
+}
+
+// --- on / off
+const powerOpen = ref(false)
+async function setDisabled(password: string) {
+  const disabled = !project.value?.disabled
+  remember(
+    await unwrap(api.POST('/projects/{project_id}/disable', { params: path.value, body: { disabled, password } })),
+  )
+  show(disabled ? 'Project switched off' : 'Project switched on')
+}
+</script>
+
+<template>
+  <div>
+    <div v-if="isPending" class="space-y-4" aria-busy="true">
+      <div class="h-10 w-64 animate-pulse rounded-mp-md bg-mp-surface-2" />
+      <div class="grid gap-3 sm:grid-cols-3"><div v-for="n in 3" :key="n" class="ws-stat h-24 animate-pulse" /></div>
+    </div>
+    <template v-else-if="error">
+      <PageHeader title="Project" back="/app" back-label="Projects" />
+      <FormAlert>{{ errorMessage(error) }}</FormAlert>
+    </template>
+
+    <template v-else-if="project">
+      <PageHeader
+        :title="project.name"
+        :subtitle="`${project.slug} · created ${shortDate(project.created_at)}`"
+        back="/app"
+        back-label="Projects"
+      >
+        <template #badge><ProjectStatus :disabled="project.disabled" /></template>
+      </PageHeader>
+
+      <FormAlert v-if="project.disabled" tone="warn" class="mb-6">
+        This project is switched off: its apps cannot connect and its backend cannot call the API. Switch it on at the
+        bottom of this page.
+      </FormAlert>
+
+      <section class="mb-8 grid grid-cols-3 gap-2 sm:gap-3" aria-label="Usage">
+        <div class="ws-stat">
+          <span class="soft flex items-center gap-2 text-sm font-semibold"
+            ><Users :size="16" aria-hidden="true" /> Chat users</span
+          >
+          <span class="ws-stat__value">{{ count(project.usage?.users) }}</span>
+        </div>
+        <div class="ws-stat">
+          <span class="soft flex items-center gap-2 text-sm font-semibold"
+            ><MessagesSquare :size="16" aria-hidden="true" /> Conversations</span
+          >
+          <span class="ws-stat__value">{{ count(project.usage?.channels) }}</span>
+        </div>
+        <div class="ws-stat">
+          <span class="soft flex items-center gap-2 text-sm font-semibold"
+            ><MessageSquareText :size="16" aria-hidden="true" /> Messages</span
+          >
+          <span class="ws-stat__value">{{ count(project.usage?.messages) }}</span>
+        </div>
+      </section>
+
+      <div class="space-y-6">
+        <SettingsSection title="Keys" description="What your apps and your backend use to reach Marpokat.">
+          <SettingsRow v-if="config?.chatApiUrl" label="Chat API" hint="The address in your apps and backend.">
+            <span class="ws-mono">{{ config.chatApiUrl }}</span>
+            <template #action><CopyButton :value="config.chatApiUrl" label="Chat API address" /></template>
+          </SettingsRow>
+          <SettingsRow label="API key" hint="Public: goes into your apps. It never changes.">
+            <span class="ws-mono">{{ project.api_key }}</span>
+            <template #action><CopyButton :value="project.api_key" label="API key" /></template>
+          </SettingsRow>
+          <SettingsRow label="API secret" hint="Private: only on your backend. Shown once when made.">
+            <span class="ws-mono soft">mps_••••••••••••••••</span>
+            <template #action>
+              <button type="button" class="mp-btn mp-btn--ghost" @click="rotateOpen = true">
+                <RefreshCw :size="16" aria-hidden="true" /> Rotate
+              </button>
+            </template>
+          </SettingsRow>
+          <SettingsRow label="Project id" hint="The slug, in logs and support requests. It never changes.">
+            <span class="ws-mono">{{ project.slug }}</span>
+          </SettingsRow>
+        </SettingsSection>
+
+        <SettingsSection title="General">
+          <SettingsRow label="Name" hint="Only you see it.">
+            <form v-if="editingName" class="flex flex-wrap items-start gap-2" novalidate @submit.prevent="saveName">
+              <div class="min-w-0 flex-1">
+                <FormField
+                  v-model="nameForm.values.name"
+                  name="project-name"
+                  label="Project name"
+                  :maxlength="100"
+                  :error="nameForm.errors.name"
+                />
+              </div>
+            </form>
+            <span v-else>{{ project.name }}</span>
+            <p v-if="nameForm.formError.value" class="error">{{ nameForm.formError.value }}</p>
+            <template #action>
+              <template v-if="editingName">
+                <button type="button" class="mp-btn mp-btn--ghost" @click="editingName = false">Cancel</button>
+                <button type="button" class="mp-btn mp-btn--primary" :disabled="nameForm.busy.value" @click="saveName">
+                  {{ nameForm.busy.value ? 'Saving…' : 'Save' }}
+                </button>
+              </template>
+              <button v-else type="button" class="mp-btn mp-btn--ghost" @click="startRename">Edit</button>
+            </template>
+          </SettingsRow>
+        </SettingsSection>
+
+        <SettingsSection
+          title="What apps may do"
+          description="By default your backend decides who talks to whom. Allow apps to start conversations themselves only if every user may talk to every other."
+        >
+          <SettingsRow
+            label="Direct messages"
+            hint="Apps may open a one-to-one conversation with any user of the project."
+          >
+            <span class="soft text-sm">{{
+              project.client_can_create_dm ? 'Allowed' : 'Only through your backend'
+            }}</span>
+            <template #action>
+              <ToggleSwitch
+                :model-value="project.client_can_create_dm ?? false"
+                label="Apps may start direct messages"
+                :disabled="savingPermission !== null"
+                @update:model-value="setPermission('client_can_create_dm', $event)"
+              />
+            </template>
+          </SettingsRow>
+          <SettingsRow label="Groups" hint="Apps may create groups and add members.">
+            <span class="soft text-sm">{{
+              project.client_can_create_group ? 'Allowed' : 'Only through your backend'
+            }}</span>
+            <template #action>
+              <ToggleSwitch
+                :model-value="project.client_can_create_group ?? false"
+                label="Apps may create groups"
+                :disabled="savingPermission !== null"
+                @update:model-value="setPermission('client_can_create_group', $event)"
+              />
+            </template>
+          </SettingsRow>
+        </SettingsSection>
+
+        <SettingsSection
+          title="Push notifications"
+          description="Marpokat wakes your app through Firebase Cloud Messaging, with your own Firebase project."
+        >
+          <SettingsRow
+            label="Firebase"
+            :hint="push?.configured ? 'The key is stored encrypted and never shown.' : 'Not set: nobody gets a push.'"
+          >
+            <span v-if="push?.configured" class="flex flex-col gap-0.5 text-sm">
+              <span class="flex items-center gap-2 font-semibold"
+                ><BellRing :size="16" aria-hidden="true" /> {{ push.firebase_project_id }}</span
+              >
+              <span class="ws-mono soft">{{ push.client_email }}</span>
+            </span>
+            <span v-else class="soft text-sm">Off</span>
+            <template #action>
+              <button type="button" class="mp-btn mp-btn--ghost" @click="openPush">
+                <KeyRound :size="16" aria-hidden="true" /> {{ push?.configured ? 'Replace' : 'Set up' }}
+              </button>
+              <button v-if="push?.configured" type="button" class="mp-btn mp-btn--ghost" @click="removePushOpen = true">
+                Remove
+              </button>
+            </template>
+          </SettingsRow>
+        </SettingsSection>
+
+        <SettingsSection
+          title="Switch the project off"
+          description="Stops its apps and its backend within 30 seconds. Nothing is deleted; you can switch it on again."
+          danger
+        >
+          <SettingsRow label="Status" :hint="project.disabled ? 'Off since you switched it off.' : 'Active.'">
+            <ProjectStatus :disabled="project.disabled" />
+            <template #action>
+              <button
+                type="button"
+                class="mp-btn"
+                :class="project.disabled ? 'mp-btn--primary' : 'mp-btn--danger'"
+                @click="powerOpen = true"
+              >
+                <Power v-if="project.disabled" :size="16" aria-hidden="true" />
+                <PowerOff v-else :size="16" aria-hidden="true" />
+                {{ project.disabled ? 'Switch on' : 'Switch off' }}
+              </button>
+            </template>
+          </SettingsRow>
+        </SettingsSection>
+      </div>
+
+      <!-- rotate: ask the password, then show the new secret once -->
+      <PasswordConfirmDialog
+        v-model:open="rotateOpen"
+        title="Rotate the API secret?"
+        description="A new secret is made and the current one stops working within 30 seconds. Your backend needs the new one before then."
+        confirm-label="Rotate"
+        danger
+        :action="rotate"
+      />
+      <AppDialog :open="!!newSecret" title="Your new API secret" @update:open="(o) => !o && (newSecret = '')">
+        <FormAlert tone="warn">Copy it now. It is shown <strong>only this once</strong>.</FormAlert>
+        <div class="mt-4 flex items-center gap-2">
+          <code class="inline-code ws-mono min-w-0 flex-1 py-2">{{ newSecret }}</code>
+          <CopyButton :value="newSecret" label="API secret" />
+        </div>
+        <div class="mt-6 flex justify-end">
+          <button type="button" class="mp-btn mp-btn--primary" @click="newSecret = ''">I saved it</button>
+        </div>
+      </AppDialog>
+
+      <AppDialog
+        v-model:open="pushOpen"
+        :title="push?.configured ? 'Replace push credentials' : 'Set up push notifications'"
+        description="In the Firebase console: Project settings, Service accounts, Generate new private key. Paste the JSON file here."
+      >
+        <form class="space-y-4" novalidate @submit.prevent="savePush">
+          <div>
+            <label for="service-account" class="label">Service account key (JSON)</label>
+            <textarea
+              id="service-account"
+              v-model="pushForm.serviceAccount"
+              class="mp-input ws-mono"
+              rows="6"
+              spellcheck="false"
+              placeholder='{ "type": "service_account", ... }'
+              :aria-invalid="pushForm.fieldError ? 'true' : undefined"
+            />
+            <input type="file" accept="application/json,.json" class="hint" @change="readFile" />
+            <p v-if="pushForm.fieldError" class="error">{{ pushForm.fieldError }}</p>
+          </div>
+          <FormField
+            v-model="pushForm.password"
+            name="push-password"
+            label="Your password"
+            type="password"
+            autocomplete="current-password"
+            :error="pushForm.error"
+          />
+          <div class="flex justify-end gap-2">
+            <button type="button" class="mp-btn mp-btn--ghost" :disabled="pushForm.busy" @click="pushOpen = false">
+              Cancel
+            </button>
+            <button class="mp-btn mp-btn--primary" :disabled="pushForm.busy">
+              {{ pushForm.busy ? 'Saving…' : 'Save' }}
+            </button>
+          </div>
+        </form>
+      </AppDialog>
+
+      <PasswordConfirmDialog
+        v-model:open="removePushOpen"
+        title="Remove the push credentials?"
+        description="Nobody in this project gets push notifications any more until you set them up again."
+        confirm-label="Remove"
+        danger
+        :action="removePush"
+      />
+      <PasswordConfirmDialog
+        v-model:open="powerOpen"
+        :title="project.disabled ? 'Switch the project on?' : 'Switch the project off?'"
+        :description="
+          project.disabled
+            ? 'Its apps and backend can use Marpokat again within 30 seconds.'
+            : 'Its apps and backend stop working within 30 seconds. Nothing is deleted.'
+        "
+        :confirm-label="project.disabled ? 'Switch on' : 'Switch off'"
+        :danger="!project.disabled"
+        :action="setDisabled"
+      />
+    </template>
+  </div>
+</template>
