@@ -9,9 +9,12 @@ export const router = createRouter({
       path: '/',
       component: () => import('./layouts/MainLayout.vue'),
       children: [
-        { path: '', name: 'stats', component: () => import('./pages/StatsPage.vue') },
+        { path: '', name: 'overview', component: () => import('./pages/OverviewPage.vue') },
         { path: 'accounts', name: 'accounts', component: () => import('./pages/AccountsPage.vue') },
+        { path: 'accounts/:id', name: 'account', component: () => import('./pages/AccountPage.vue') },
         { path: 'projects', name: 'projects', component: () => import('./pages/ProjectsPage.vue') },
+        { path: 'projects/:id', name: 'project', component: () => import('./pages/ProjectPage.vue') },
+        { path: 'audit', name: 'audit', component: () => import('./pages/AuditPage.vue') },
       ],
     },
     {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { auditIsWarning, auditLabel, describeUserAgent, relativeTime, shortDate } from '../app/utils/format'
+import { auditIsWarning, auditLabel, describeUserAgent, relativeTime, shortDate } from '../src/format'
 
 describe('format', () => {
   const now = new Date('2026-11-24T12:00:00Z')
