@@ -4,42 +4,54 @@ import { useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import type { QTableColumn } from 'quasar'
 import { errorMessage, unwrap, type AdminProject } from '@marpokat/console-client'
-import { shortDate } from '@marpokat/console-client/format'
+import { environmentOptions, shortDate } from '@marpokat/console-client/format'
 import { api } from '@/api'
 import PageTitle from '@/components/PageTitle.vue'
+import EnvChip from '@/components/EnvChip.vue'
 import StatusChip from '@/components/StatusChip.vue'
 
 const router = useRouter()
 const filter = ref('')
-const status = ref<'all' | 'active' | 'off' | 'deleting'>('all')
+const status = ref<'all' | 'active' | 'off' | 'suspended' | 'deleting'>('all')
+const label = ref<string>('any')
+const labelOptions = [
+  { label: 'Any label', value: 'any' },
+  ...environmentOptions.map((o) => ({ label: o.label, value: o.value })),
+]
 
 const { data, isPending, error } = useQuery({
   queryKey: ['admin', 'projects'],
   queryFn: async () => (await unwrap(api.GET('/admin/projects'))).projects ?? [],
 })
 const rows = computed(() =>
-  (data.value ?? []).filter((p) =>
-    status.value === 'all'
-      ? true
-      : status.value === 'deleting'
-        ? !!p.delete_after
-        : status.value === 'off'
-          ? p.disabled && !p.delete_after
-          : !p.disabled,
-  ),
+  (data.value ?? [])
+    .filter((p) => label.value === 'any' || (p.environment ?? '') === label.value)
+    .filter((p) =>
+      status.value === 'all'
+        ? true
+        : status.value === 'deleting'
+          ? !!p.delete_after
+          : status.value === 'suspended'
+            ? !!p.suspended && !p.delete_after
+            : status.value === 'off'
+              ? p.disabled && !p.delete_after && !p.suspended
+              : !p.disabled && !p.suspended,
+    ),
 )
 const counts = computed(() => {
   const all = data.value ?? []
   return {
     all: all.length,
-    active: all.filter((p) => !p.disabled).length,
-    off: all.filter((p) => p.disabled && !p.delete_after).length,
+    active: all.filter((p) => !p.disabled && !p.suspended).length,
+    off: all.filter((p) => p.disabled && !p.delete_after && !p.suspended).length,
+    suspended: all.filter((p) => !!p.suspended && !p.delete_after).length,
     deleting: all.filter((p) => !!p.delete_after).length,
   }
 })
 
 const columns: QTableColumn<AdminProject>[] = [
   { name: 'name', label: 'Project', field: (p) => `${p.name} ${p.slug}`, align: 'left', sortable: true },
+  { name: 'label', label: 'Label', field: (p) => p.environment ?? '', align: 'left', sortable: true },
   { name: 'owner', label: 'Owner', field: (p) => p.owner_email ?? '', align: 'left', sortable: true },
   { name: 'push', label: 'Push', field: 'push_configured', align: 'left' },
   { name: 'created', label: 'Created', field: 'created_at', align: 'left', sortable: true },
@@ -64,6 +76,16 @@ const columns: QTableColumn<AdminProject>[] = [
         >
           <template #prepend><q-icon name="search" /></template>
         </q-input>
+        <q-select
+          v-model="label"
+          :options="labelOptions"
+          emit-value
+          map-options
+          dense
+          outlined
+          options-dense
+          class="mp-filter"
+        />
         <q-btn-toggle
           v-model="status"
           unelevated
@@ -74,6 +96,7 @@ const columns: QTableColumn<AdminProject>[] = [
             { label: `All ${counts.all}`, value: 'all' },
             { label: `Active ${counts.active}`, value: 'active' },
             { label: `Off ${counts.off}`, value: 'off' },
+            { label: `Suspended ${counts.suspended}`, value: 'suspended' },
             { label: `Deleting ${counts.deleting}`, value: 'deleting' },
           ]"
         />
@@ -94,6 +117,7 @@ const columns: QTableColumn<AdminProject>[] = [
               <div class="text-weight-bold">{{ props.row.name }}</div>
               <div class="mp-soft text-caption mp-mono">{{ props.row.slug }}</div>
             </q-td>
+            <q-td key="label" :props="props"><EnvChip :env="props.row.environment" /></q-td>
             <q-td key="owner" :props="props">{{ props.row.owner_email ?? 'CLI (no owner)' }}</q-td>
             <q-td key="push" :props="props">
               <q-icon

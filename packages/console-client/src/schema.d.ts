@@ -480,8 +480,100 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Disable or enable any project */
+        /**
+         * Deprecated: switch any project off or on like its owner (the owner can undo it); use suspend
+         * @deprecated
+         */
         post: operations["adminSetProjectDisabled"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/projects/{project_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a project
+         * @description Keys refused and sockets closed at once on every pod, no pushes; the data stays. The owner gets an e-mail with
+         *     the reason, sees it on the project page, and cannot switch the project on until an admin lifts the suspension.
+         *     Not for a project of another platform administrator (`403 target_is_admin`: demote them first with the CLI).
+         */
+        post: operations["adminSuspendProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/projects/{project_id}/unsuspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lift a suspension
+         * @description A project its owner had switched off stays off. The owner gets an e-mail.
+         */
+        post: operations["adminUnsuspendProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/projects/{project_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete a project, now or after the grace period
+         * @description Switched off at once. With `now`, the worker removes it with all its data (users, conversations, messages,
+         *     files) within about a minute and it cannot be restored; without, it goes after the grace period like an owner's
+         *     deletion. The admin types the project's slug (`confirm`) and their own password. The owner gets an e-mail.
+         */
+        post: operations["adminDeleteProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/projects/{project_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a deletion that is still in its grace period */
+        post: operations["adminRestoreProject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -588,6 +680,11 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /**
+         * @description A label for the project (empty for none). It changes nothing in how the project works.
+         * @enum {string}
+         */
+        EnvironmentLabel: "development" | "staging" | "production" | "";
         /** @description The token the Turnstile widget gave the page. Required when the server has the check turned on. */
         TurnstileToken: string;
         Session: {
@@ -653,6 +750,14 @@ export interface components {
              * @description When a deleted project is removed for good; null when it is not being deleted
              */
             delete_after?: string | null;
+            /**
+             * @description A label only: it changes nothing in how the project works
+             * @enum {string|null}
+             */
+            environment?: "development" | "staging" | "production" | null;
+            /** @description Suspended by the platform admin; only an admin can lift it */
+            suspended?: boolean;
+            suspended_reason?: string | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -1184,6 +1289,7 @@ export interface operations {
                     name: string;
                     /** @description Chosen from the name when left out; a number is added when taken. */
                     slug?: string;
+                    environment?: components["schemas"]["EnvironmentLabel"];
                 };
             };
         };
@@ -1284,6 +1390,7 @@ export interface operations {
                     name?: string;
                     client_can_create_dm?: boolean;
                     client_can_create_group?: boolean;
+                    environment?: components["schemas"]["EnvironmentLabel"];
                 };
             };
         };
@@ -1465,6 +1572,15 @@ export interface operations {
             };
             403: components["responses"]["WrongPassword"];
             404: components["responses"]["NotFound"];
+            /** @description Not while it is being deleted (`deletion_scheduled`) or suspended by the platform admin (`project_suspended`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     adminListAccounts: {
@@ -1639,6 +1755,138 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    adminSuspendProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Suspended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminUnsuspendProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lifted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminDeleteProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The project's slug, typed out */
+                    confirm: string;
+                    /** @description The administrator's own password */
+                    password: string;
+                    /** @default false */
+                    now?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Deleted (scheduled) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            /** @description Wrong password (`wrong_password`), not an admin, or another administrator's project (`target_is_admin`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminRestoreProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restored (still switched off) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Being removed right now (`deletion_scheduled`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     adminStats: {
         parameters: {
             query?: never;
@@ -1731,6 +1979,8 @@ export interface operations {
                         project?: components["schemas"]["AdminProject"];
                         /** Format: uuid */
                         owner_id?: string | null;
+                        /** @description The owner is another platform administrator: the admin actions do not apply */
+                        owner_is_admin?: boolean;
                         usage?: {
                             users?: number;
                             channels?: number;

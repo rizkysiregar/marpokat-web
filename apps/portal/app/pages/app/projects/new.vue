@@ -8,13 +8,16 @@ useSeoMeta({ title: 'New project' })
 
 const queryClient = useQueryClient()
 const form = useForm(projectSchema, { name: '' })
+const environment = ref('')
 // the secret is in memory only, on this page: it is shown once and gone when the page is left
 const created = ref<ProjectWithSecret | null>(null)
 const copied = ref('')
 
 async function create() {
   await form.submit(async (d) => {
-    created.value = await unwrap(useApi().POST('/projects', { body: { name: d.name } }))
+    created.value = await unwrap(
+      useApi().POST('/projects', { body: { name: d.name, environment: environment.value as never } }),
+    )
     await queryClient.invalidateQueries({ queryKey: ['projects'] })
   })
 }
@@ -78,6 +81,13 @@ async function copy(what: 'key' | 'secret', text: string) {
           hint="You can change it later."
           :error="form.errors.name"
         />
+        <div>
+          <label for="new-environment" class="label">Label <span class="soft font-normal">(optional)</span></label>
+          <EnvironmentSelect id="new-environment" v-model="environment" />
+          <p class="hint">
+            Making a project per environment? Label it so you can tell them apart. It changes nothing else.
+          </p>
+        </div>
         <button class="mp-btn mp-btn--primary" :disabled="form.busy.value">
           {{ form.busy.value ? 'Creating…' : 'Create project' }}
         </button>

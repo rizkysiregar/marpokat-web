@@ -102,6 +102,14 @@ const auditText: Record<string, string> = {
   account_signed_out_by_admin: 'Signed an account out everywhere',
   project_disabled_by_admin: 'Switched a project off (admin)',
   project_enabled_by_admin: 'Switched a project on (admin)',
+  project_suspended: 'A project was suspended by Marpokat',
+  project_unsuspended: 'The suspension of a project was lifted',
+  project_deleted_by_admin: 'A project was deleted by Marpokat',
+  project_suspended_by_admin: 'Suspended a project',
+  project_unsuspended_by_admin: 'Lifted the suspension of a project',
+  project_deletion_scheduled_by_admin: 'Deleted a project (restorable for a while)',
+  project_deleted_now_by_admin: 'Deleted a project now',
+  project_restored_by_admin: 'Restored a deleted project',
 }
 
 /** Every action the API is known to write, for filters. */
@@ -114,5 +122,32 @@ export function auditLabel(action: string): string {
 
 /** Actions a person should look at twice. */
 export function auditIsWarning(action: string): boolean {
-  return ['login_failed', 'password_confirmation_failed', 'admin_login_refused', 'signed_out_by_admin'].includes(action)
+  return [
+    'login_failed',
+    'password_confirmation_failed',
+    'admin_login_refused',
+    'signed_out_by_admin',
+    'project_suspended',
+    'project_deleted_by_admin',
+  ].includes(action)
+}
+
+export type EnvironmentLabel = 'development' | 'staging' | 'production'
+
+/** The project labels (marpokat PLAN D78). A label only: it changes nothing in how a project works. */
+export const environmentOptions: { value: EnvironmentLabel | ''; label: string }[] = [
+  { value: '', label: 'No label' },
+  { value: 'development', label: 'Development' },
+  { value: 'staging', label: 'Staging' },
+  { value: 'production', label: 'Production' },
+]
+
+export function environmentName(env: string | null | undefined): string {
+  return environmentOptions.find((o) => o.value === env && env)?.label ?? ''
+}
+
+/** The demote command an operator runs for an account (administrators are only made and unmade with the CLI). */
+export function demoteCommand(email: string, namespace?: string): string {
+  const ns = namespace?.trim() || '<namespace>'
+  return `kubectl -n ${ns} exec deploy/marpokat-api -- marpokat account demote --email ${email}`
 }

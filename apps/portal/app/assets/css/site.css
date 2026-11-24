@@ -531,3 +531,28 @@
     transition: none;
   }
 }
+
+@layer components {
+  .ws-chip--plain::before {
+    display: none;
+  }
+  /* project labels: a tone each, from the tokens */
+  .ws-env--development {
+    background: color-mix(in srgb, var(--mp-pit) 12%, var(--mp-surface));
+    color: var(--mp-pit);
+    border-color: color-mix(in srgb, var(--mp-pit) 35%, var(--mp-line));
+  }
+  .ws-env--staging {
+    background: color-mix(in srgb, var(--mp-warn) 12%, var(--mp-surface));
+    color: var(--mp-warn);
+    border-color: color-mix(in srgb, var(--mp-warn) 35%, var(--mp-line));
+  }
+  .ws-env--production {
+    background: var(--mp-flesh);
+    color: var(--mp-on-flesh);
+    border-color: transparent;
+  }
+  select.mp-input {
+    appearance: auto;
+  }
+}

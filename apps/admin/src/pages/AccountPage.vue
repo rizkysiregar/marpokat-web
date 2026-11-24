@@ -15,6 +15,8 @@ import {
 import { api } from '@/api'
 import PageTitle from '@/components/PageTitle.vue'
 import SectionCard from '@/components/SectionCard.vue'
+import DemoteNotice from '@/components/DemoteNotice.vue'
+import EnvChip from '@/components/EnvChip.vue'
 import StatusChip from '@/components/StatusChip.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { useSessionStore } from '@/stores/session'
@@ -31,6 +33,8 @@ const { data, isPending, error } = useQuery({
 })
 const account = computed(() => data.value?.account)
 const isSelf = computed(() => account.value?.id === session.account?.id)
+// another administrator is out of reach of the admin actions: demote them first with the CLI
+const isOtherAdmin = computed(() => !!account.value?.is_platform_admin && !isSelf.value)
 
 const toggle = useMutation({
   mutationFn: (disabled: boolean) =>
@@ -97,7 +101,7 @@ function confirmSignOut() {
           <StatusChip :disabled="account.disabled" off-label="Disabled" />
           <span v-if="account.is_platform_admin" class="mp-chip mp-chip--plain">admin</span>
         </template>
-        <template v-if="!isSelf" #actions>
+        <template v-if="!isSelf && !isOtherAdmin" #actions>
           <q-btn
             outline
             rounded
@@ -136,6 +140,8 @@ function confirmSignOut() {
         </div>
       </q-card>
 
+      <DemoteNotice v-if="isOtherAdmin" :email="account.email" what="the account" class="q-mb-md" />
+
       <div class="row q-col-gutter-md">
         <div class="col-12 col-lg-6">
           <SectionCard title="Projects" :subtitle="`${data.projects?.length ?? 0} owned`">
@@ -145,7 +151,8 @@ function confirmSignOut() {
                 <div class="text-weight-bold ellipsis">{{ p.name }}</div>
                 <div class="mp-soft text-caption">{{ p.slug }} · created {{ shortDate(p.created_at) }}</div>
               </div>
-              <StatusChip :disabled="p.disabled" :delete-after="p.delete_after" />
+              <EnvChip :env="p.environment" />
+              <StatusChip :disabled="p.disabled" :delete-after="p.delete_after" :suspended="p.suspended" />
               <q-icon name="chevron_right" class="mp-soft" />
             </router-link>
           </SectionCard>

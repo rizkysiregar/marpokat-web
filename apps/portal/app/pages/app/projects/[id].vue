@@ -76,6 +76,22 @@ async function saveName() {
   }
 }
 
+// --- label: saved as soon as it is chosen (marpokat PLAN D78)
+const savingLabel = ref(false)
+async function setEnvironment(value: string) {
+  savingLabel.value = true
+  try {
+    remember(
+      await unwrap(api.PATCH('/projects/{project_id}', { params: path.value, body: { environment: value as never } })),
+    )
+    show(value ? `Labelled ${environmentName(value)}` : 'Label removed')
+  } catch (e) {
+    show(errorMessage(e), 'error')
+  } finally {
+    savingLabel.value = false
+  }
+}
+
 // --- what apps may do: saved as soon as a switch is flipped
 const savingPermission = ref<string | null>(null)
 async function setPermission(field: 'client_can_create_dm' | 'client_can_create_group', value: boolean) {
@@ -214,7 +230,14 @@ async function setDisabled(password: string) {
         back="/app"
         back-label="Projects"
       >
-        <template #badge><ProjectStatus :disabled="project.disabled" :delete-after="project.delete_after" /></template>
+        <template #badge>
+          <EnvironmentChip :env="project.environment" />
+          <ProjectStatus
+            :disabled="project.disabled"
+            :delete-after="project.delete_after"
+            :suspended="project.suspended"
+          />
+        </template>
       </PageHeader>
 
       <div
@@ -230,6 +253,13 @@ async function setDisabled(password: string) {
         <button type="button" class="mp-btn mp-btn--primary" :disabled="restoring" @click="restore">
           <RotateCcw :size="16" aria-hidden="true" /> {{ restoring ? 'Restoring…' : 'Restore' }}
         </button>
+      </div>
+      <div v-else-if="project.suspended" role="alert" class="alert alert--error mb-6">
+        <span>
+          <strong>Suspended by Marpokat.</strong> Its apps and backend cannot use it until the suspension is lifted.
+          Nothing was deleted. Reason: {{ project.suspended_reason || 'not given' }}. If you think this is a mistake,
+          reply to the e-mail we sent you.
+        </span>
       </div>
       <FormAlert v-else-if="project.disabled" tone="warn" class="mb-6">
         This project is switched off: its apps cannot connect and its backend cannot call the API. Switch it on at the
@@ -281,6 +311,19 @@ async function setDisabled(password: string) {
         </SettingsSection>
 
         <SettingsSection title="General">
+          <SettingsRow
+            label="Label"
+            hint="Development, staging or production: so you can tell your projects apart. Nothing else changes."
+          >
+            <div class="max-w-xs">
+              <EnvironmentSelect
+                id="project-environment"
+                :model-value="project.environment ?? ''"
+                :disabled="savingLabel"
+                @update:model-value="setEnvironment"
+              />
+            </div>
+          </SettingsRow>
           <SettingsRow label="Name" hint="Only you see it.">
             <form v-if="editingName" class="flex flex-wrap items-start gap-2" novalidate @submit.prevent="saveName">
               <div class="min-w-0 flex-1">
@@ -374,9 +417,18 @@ async function setDisabled(password: string) {
           description="Switching off stops the project and keeps everything. Deleting removes it for good after 3 days."
           danger
         >
-          <SettingsRow label="Status" :hint="project.disabled ? 'Off: apps and backend cannot use it.' : 'Active.'">
-            <ProjectStatus :disabled="project.disabled" />
-            <template #action>
+          <SettingsRow
+            label="Status"
+            :hint="
+              project.suspended
+                ? 'Suspended by Marpokat: only we can lift it.'
+                : project.disabled
+                  ? 'Off: apps and backend cannot use it.'
+                  : 'Active.'
+            "
+          >
+            <ProjectStatus :disabled="project.disabled" :suspended="project.suspended" />
+            <template v-if="!project.suspended || !project.disabled" #action>
               <button
                 type="button"
                 class="mp-btn"
