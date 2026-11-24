@@ -110,6 +110,16 @@ const auditText: Record<string, string> = {
   project_deletion_scheduled_by_admin: 'Deleted a project (restorable for a while)',
   project_deleted_now_by_admin: 'Deleted a project now',
   project_restored_by_admin: 'Restored a deleted project',
+  account_deletion_scheduled: 'Asked for the account to be deleted',
+  account_restored: 'Restored the account',
+  account_suspended: 'The account was suspended by Marpokat',
+  account_unsuspended: 'The suspension of the account was lifted',
+  account_deleted_by_admin: 'The account was deleted by Marpokat',
+  account_suspended_by_admin: 'Suspended an account',
+  account_unsuspended_by_admin: 'Lifted the suspension of an account',
+  account_deletion_scheduled_by_admin: 'Deleted an account (restorable for a while)',
+  account_deleted_now_by_admin: 'Deleted an account now',
+  account_restored_by_admin: 'Restored a deleted account',
 }
 
 /** Every action the API is known to write, for filters. */
@@ -129,6 +139,9 @@ export function auditIsWarning(action: string): boolean {
     'signed_out_by_admin',
     'project_suspended',
     'project_deleted_by_admin',
+    'account_suspended',
+    'account_deleted_by_admin',
+    'account_deletion_scheduled',
   ].includes(action)
 }
 

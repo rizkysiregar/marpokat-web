@@ -171,11 +171,36 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete your account and all its projects, after the grace period
+         * @description Always after the grace period (3 days by default): its projects stop at once, and you can still sign in and
+         *     restore it until then. You type your e-mail (`confirm`) and your password. An e-mail confirms it.
+         */
+        delete: operations["deleteMe"];
         options?: never;
         head?: never;
         /** Change the name */
         patch: operations["updateMe"];
+        trace?: never;
+    };
+    "/me/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel the deletion of your account
+         * @description Only during the grace period. Its projects run again (unless the admin suspended one of them).
+         */
+        post: operations["restoreMe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/me/password": {
@@ -434,6 +459,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/accounts/{account_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend an account and every project of it
+         * @description No sign in, every session ended, its projects stopped (keys refused, sockets closed). The e-mail stays taken.
+         *     The owner gets an e-mail with the reason. Not for yourself (400) or another platform administrator
+         *     (`403 target_is_admin`: demote them first with the CLI).
+         */
+        post: operations["adminSuspendAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts/{account_id}/unsuspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lift an account's suspension
+         * @description Its projects run again, except one the admin suspended on its own.
+         */
+        post: operations["adminUnsuspendAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts/{account_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete an account with all its projects, now or after the grace period
+         * @description Sessions end and projects stop at once. With `now` the worker removes the account and everything in its
+         *     projects within about a minute; without, after the grace period (restorable until then). The admin types the
+         *     account's e-mail (`confirm`) and their own password. The owner gets an e-mail.
+         */
+        post: operations["adminDeleteAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts/{account_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an account's deletion that is still in its grace period */
+        post: operations["adminRestoreAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/accounts/{account_id}/disable": {
         parameters: {
             query?: never;
@@ -444,8 +550,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Disable or enable an account
-         * @description A disabled account cannot sign in and its sessions end. Its projects keep running unless disabled themselves.
+         * Deprecated: use suspend / unsuspend
+         * @deprecated
+         * @description Suspends (with a generic reason) or lifts, exactly like the newer actions.
          */
         post: operations["adminSetAccountDisabled"];
         delete?: never;
@@ -676,7 +783,16 @@ export interface components {
             name: string;
             email_verified: boolean;
             is_platform_admin: boolean;
+            /** @description Same as suspended (kept for older clients) */
             disabled?: boolean;
+            /** @description Suspended by the platform admin: cannot sign in, its projects are stopped */
+            suspended?: boolean;
+            suspended_reason?: string | null;
+            /**
+             * Format: date-time
+             * @description When a deleted account is removed for good with its projects
+             */
+            delete_after?: string | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -1133,6 +1249,35 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
         };
     };
+    deleteMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    confirm: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Scheduled */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            403: components["responses"]["WrongPassword"];
+        };
+    };
     updateMe: {
         parameters: {
             query?: never;
@@ -1158,6 +1303,35 @@ export interface operations {
                 };
             };
             400: components["responses"]["Validation"];
+        };
+    };
+    restoreMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Being removed right now (`account_deletion_scheduled`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     changePassword: {
@@ -1670,6 +1844,136 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    adminSuspendAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Suspended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminUnsuspendAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lifted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminDeleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    confirm: string;
+                    password: string;
+                    /** @default false */
+                    now?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Deleted (scheduled) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["Validation"];
+            /** @description Wrong password, not an admin, or another administrator (`target_is_admin`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminRestoreAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Being removed right now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     adminSetAccountDisabled: {

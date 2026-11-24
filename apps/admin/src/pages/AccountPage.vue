@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useQuasar } from 'quasar'
-import { errorMessage, unwrap } from '@marpokat/console-client'
+import { ConsoleError, errorMessage, unwrap } from '@marpokat/console-client'
 import {
   auditIsWarning,
   auditLabel,
@@ -36,20 +36,91 @@ const isSelf = computed(() => account.value?.id === session.account?.id)
 // another administrator is out of reach of the admin actions: demote them first with the CLI
 const isOtherAdmin = computed(() => !!account.value?.is_platform_admin && !isSelf.value)
 
-const toggle = useMutation({
-  mutationFn: (disabled: boolean) =>
-    unwrap(
-      api.POST('/admin/accounts/{account_id}/disable', {
-        params: { path: { account_id: id.value } },
-        body: { disabled },
-      }),
-    ),
-  onSuccess: (a) => {
-    queryClient.invalidateQueries({ queryKey: ['admin'] })
-    $q.notify({ type: 'positive', message: `${a.email} is ${a.disabled ? 'disabled' : 'enabled'}.` })
-  },
-  onError: (e) => $q.notify({ type: 'negative', message: errorMessage(e) }),
+// control over the account (marpokat PLAN D80): suspend with a reason (its projects stop too), delete now or after the
+// grace period, restore. Every action is audited and the owner gets an e-mail.
+const removingNow = computed(
+  () => !!account.value?.delete_after && new Date(account.value.delete_after).getTime() <= Date.now() + 5000,
+)
+function done(message: string) {
+  queryClient.invalidateQueries({ queryKey: ['admin'] })
+  $q.notify({ type: 'positive', message })
+}
+const fail = (e: unknown) => $q.notify({ type: 'negative', message: errorMessage(e) })
+const path = computed(() => ({ path: { account_id: id.value } }))
+const suspendM = useMutation({
+  mutationFn: (reason: string) =>
+    unwrap(api.POST('/admin/accounts/{account_id}/suspend', { params: path.value, body: { reason } })),
+  onSuccess: (a) => done(`${a.email} is suspended with its projects. They were told.`),
+  onError: fail,
 })
+const unsuspendM = useMutation({
+  mutationFn: () => unwrap(api.POST('/admin/accounts/{account_id}/unsuspend', { params: path.value })),
+  onSuccess: (a) => done(`The suspension of ${a.email} is lifted.`),
+  onError: fail,
+})
+const restoreM = useMutation({
+  mutationFn: () => unwrap(api.POST('/admin/accounts/{account_id}/restore', { params: path.value })),
+  onSuccess: (a) => done(`${a.email} is restored.`),
+  onError: fail,
+})
+function suspend() {
+  $q.dialog({
+    title: `Suspend ${account.value?.email}?`,
+    message:
+      'They cannot sign in, every session ends, and every project of the account stops. Nothing is deleted. They get this reason by e-mail.',
+    prompt: {
+      model: '',
+      type: 'textarea',
+      label: 'Reason (the owner reads it)',
+      isValid: (v: string) => v.trim().length > 0 && v.length <= 500,
+      counter: true,
+      maxlength: 500,
+    },
+    cancel: { flat: true, noCaps: true, label: 'Cancel' },
+    ok: { label: 'Suspend', color: 'negative', unelevated: true, noCaps: true, rounded: true },
+  }).onOk((reason: string) => suspendM.mutate(reason))
+}
+function unsuspend() {
+  $q.dialog({
+    title: 'Lift the suspension?',
+    message: 'They can sign in again and their projects run again, except one you suspended on its own.',
+    cancel: { flat: true, noCaps: true, label: 'Cancel' },
+    ok: { label: 'Lift', color: 'primary', unelevated: true, noCaps: true, rounded: true },
+  }).onOk(() => unsuspendM.mutate())
+}
+const deleting = ref(false)
+const del = reactive({ confirm: '', password: '', now: false, busy: false, error: '', confirmError: '' })
+function openDelete() {
+  Object.assign(del, { confirm: '', password: '', now: false, busy: false, error: '', confirmError: '' })
+  deleting.value = true
+}
+async function submitDelete() {
+  del.error = del.confirmError = ''
+  if (del.confirm.trim().toLowerCase() !== account.value?.email.toLowerCase())
+    return (del.confirmError = 'Type the e-mail exactly.')
+  if (!del.password) return (del.error = 'Enter your password.')
+  del.busy = true
+  try {
+    const a = await unwrap(
+      api.POST('/admin/accounts/{account_id}/delete', {
+        params: path.value,
+        body: { confirm: del.confirm.trim(), password: del.password, now: del.now },
+      }),
+    )
+    deleting.value = false
+    done(
+      del.now
+        ? `${a.email} is being removed with all its projects.`
+        : `${a.email} is deleted; restorable until ${shortDate(a.delete_after ?? '')}.`,
+    )
+  } catch (e) {
+    del.error =
+      e instanceof ConsoleError && e.code === 'wrong_password' ? 'That is not your password.' : errorMessage(e)
+    del.password = ''
+  } finally {
+    del.busy = false
+  }
+}
 const signOut = useMutation({
   mutationFn: () =>
     unwrap(api.POST('/admin/accounts/{account_id}/sign-out', { params: { path: { account_id: id.value } } })),
@@ -60,24 +131,6 @@ const signOut = useMutation({
   onError: (e) => $q.notify({ type: 'negative', message: errorMessage(e) }),
 })
 
-function confirmToggle() {
-  const a = account.value
-  if (!a) return
-  $q.dialog({
-    title: a.disabled ? 'Enable this account?' : 'Disable this account?',
-    message: a.disabled
-      ? `${a.email} can sign in again.`
-      : `${a.email} is signed out everywhere now and cannot sign in. Its projects keep working.`,
-    cancel: { flat: true, noCaps: true, label: 'Cancel' },
-    ok: {
-      label: a.disabled ? 'Enable' : 'Disable',
-      color: a.disabled ? 'primary' : 'negative',
-      unelevated: true,
-      noCaps: true,
-      rounded: true,
-    },
-  }).onOk(() => toggle.mutate(!a.disabled))
-}
 function confirmSignOut() {
   $q.dialog({
     title: 'Sign out everywhere?',
@@ -98,7 +151,11 @@ function confirmSignOut() {
     <template v-else-if="account && data">
       <PageTitle :title="account.name" back="/accounts" back-label="Accounts">
         <template #badge>
-          <StatusChip :disabled="account.disabled" off-label="Disabled" />
+          <StatusChip
+            :disabled="account.disabled"
+            :delete-after="account.delete_after"
+            :suspended="account.suspended"
+          />
           <span v-if="account.is_platform_admin" class="mp-chip mp-chip--plain">admin</span>
         </template>
         <template v-if="!isSelf && !isOtherAdmin" #actions>
@@ -110,16 +167,6 @@ function confirmSignOut() {
             label="Sign out everywhere"
             :loading="signOut.isPending.value"
             @click="confirmSignOut"
-          />
-          <q-btn
-            unelevated
-            rounded
-            no-caps
-            :color="account.disabled ? 'primary' : 'negative'"
-            :icon="account.disabled ? 'check_circle' : 'block'"
-            :label="account.disabled ? 'Enable' : 'Disable'"
-            :loading="toggle.isPending.value"
-            @click="confirmToggle"
           />
         </template>
       </PageTitle>
@@ -139,6 +186,82 @@ function confirmSignOut() {
           </div>
         </div>
       </q-card>
+      <q-banner v-if="account.delete_after" rounded class="bg-negative text-white q-mb-md">
+        <template v-if="removingNow">Being removed with all its projects now.</template>
+        <template v-else
+          >Deleted. Removed for good with all its projects on {{ dateTime(account.delete_after) }} ({{
+            relativeTime(account.delete_after)
+          }}).</template
+        >
+      </q-banner>
+      <q-banner v-else-if="account.suspended" rounded class="bg-negative text-white q-mb-md">
+        Suspended, with its projects. Reason given: {{ account.suspended_reason || 'none' }}
+      </q-banner>
+      <SectionCard
+        v-if="!isSelf && !isOtherAdmin"
+        title="Control"
+        subtitle="Every action is in the audit log; the owner gets an e-mail."
+        class="q-mb-md"
+      >
+        <div class="mp-list-row">
+          <div class="col mp-min0">
+            <div class="text-weight-bold">{{ account.suspended ? 'Suspended' : 'Suspend' }}</div>
+            <div class="mp-soft text-caption">
+              No sign in, sessions ended, every project of the account stopped. Nothing deleted.
+            </div>
+          </div>
+          <q-btn
+            v-if="account.suspended"
+            outline
+            rounded
+            no-caps
+            color="primary"
+            label="Lift suspension"
+            :loading="unsuspendM.isPending.value"
+            @click="unsuspend"
+          />
+          <q-btn
+            v-else-if="!account.delete_after"
+            outline
+            rounded
+            no-caps
+            color="negative"
+            icon="block"
+            label="Suspend"
+            :loading="suspendM.isPending.value"
+            @click="suspend"
+          />
+        </div>
+        <div class="mp-list-row">
+          <div class="col mp-min0">
+            <div class="text-weight-bold">Delete</div>
+            <div class="mp-soft text-caption">
+              The account and everything in its projects: after the grace period, or now.
+            </div>
+          </div>
+          <q-btn
+            v-if="account.delete_after && !removingNow"
+            outline
+            rounded
+            no-caps
+            color="primary"
+            icon="restore"
+            label="Restore"
+            :loading="restoreM.isPending.value"
+            @click="restoreM.mutate()"
+          />
+          <q-btn
+            v-else-if="!account.delete_after"
+            unelevated
+            rounded
+            no-caps
+            color="negative"
+            icon="delete"
+            label="Delete"
+            @click="openDelete"
+          />
+        </div>
+      </SectionCard>
 
       <DemoteNotice v-if="isOtherAdmin" :email="account.email" what="the account" class="q-mb-md" />
 
@@ -207,5 +330,56 @@ function confirmSignOut() {
         </div>
       </div>
     </template>
+    <q-dialog v-model="deleting">
+      <q-card class="q-pa-md mp-dialog">
+        <q-card-section>
+          <div class="text-h6">Delete {{ account?.email }}?</div>
+          <p class="mp-soft q-mt-sm q-mb-none">
+            Its sessions end and its projects stop at once. The owner gets an e-mail.
+          </p>
+        </q-card-section>
+        <q-form class="q-gutter-md q-px-md" @submit.prevent="submitDelete">
+          <q-option-group
+            v-model="del.now"
+            :options="[
+              { label: 'After the grace period (3 days, can be restored)', value: false },
+              { label: 'Now: the account and all its projects go within a minute, cannot be undone', value: true },
+            ]"
+            color="negative"
+          />
+          <q-input
+            v-model="del.confirm"
+            outlined
+            dense
+            :label="`Type ${account?.email} to confirm`"
+            autocomplete="off"
+            :error="!!del.confirmError"
+            :error-message="del.confirmError"
+          />
+          <q-input
+            v-model="del.password"
+            outlined
+            dense
+            type="password"
+            label="Your password"
+            autocomplete="current-password"
+            :error="!!del.error"
+            :error-message="del.error"
+          />
+          <div class="row justify-end q-gutter-sm q-pb-sm">
+            <q-btn flat rounded no-caps label="Cancel" :disable="del.busy" @click="deleting = false" />
+            <q-btn
+              type="submit"
+              unelevated
+              rounded
+              no-caps
+              color="negative"
+              :label="del.now ? 'Delete now' : 'Delete'"
+              :loading="del.busy"
+            />
+          </div>
+        </q-form>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>

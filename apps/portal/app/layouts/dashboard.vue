@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { BookOpen, FolderKanban, LogOut, ShieldCheck, UserRound } from 'lucide-vue-next'
 import { errorMessage, unwrap } from '@marpokat/console-client'
+import { useQueryClient } from '@tanstack/vue-query'
 
 const session = useSessionStore()
 const route = useRoute()
@@ -28,6 +29,21 @@ async function signOut() {
   signingOut.value = true
   await session.logout().catch(() => {})
   await navigateTo('/login')
+}
+
+// the account is being deleted (by its owner, marpokat PLAN D80): say when, offer to restore it
+const queryClient = useQueryClient()
+const restoring = ref(false)
+async function restoreAccount() {
+  restoring.value = true
+  try {
+    session.account = await unwrap(useApi().POST('/me/restore'))
+    queryClient.invalidateQueries()
+  } catch (e) {
+    resend.error = errorMessage(e)
+  } finally {
+    restoring.value = false
+  }
 }
 
 const resend = reactive({ busy: false, done: false, error: '' })
@@ -107,6 +123,21 @@ watch(
       </aside>
 
       <main class="mx-auto w-full max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
+        <div
+          v-if="session.account?.delete_after"
+          role="alert"
+          class="alert alert--error mb-6 flex-wrap items-center justify-between"
+        >
+          <span class="min-w-0 flex-1">
+            Your account is deleted. It is removed for good with all its projects on
+            <strong>{{ dateTime(session.account.delete_after) }}</strong> ({{
+              relativeTime(session.account.delete_after)
+            }}). Your projects are stopped until then.
+          </span>
+          <button type="button" class="mp-btn mp-btn--primary" :disabled="restoring" @click="restoreAccount">
+            {{ restoring ? 'Restoring…' : 'Restore my account' }}
+          </button>
+        </div>
         <div
           v-if="session.account && !session.account.email_verified"
           role="alert"

@@ -104,7 +104,12 @@ const columns: QTableColumn<Account>[] = [
               }}</span>
             </q-td>
             <q-td key="created" :props="props">{{ shortDate(props.row.created_at) }}</q-td>
-            <q-td key="status" :props="props"><StatusChip :disabled="props.row.disabled" off-label="Disabled" /></q-td>
+            <q-td key="status" :props="props"
+              ><StatusChip
+                :disabled="props.row.disabled"
+                :delete-after="props.row.delete_after"
+                :suspended="props.row.suspended"
+            /></q-td>
           </q-tr>
         </template>
       </q-table>
