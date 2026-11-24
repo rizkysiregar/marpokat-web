@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Laptop, ShieldAlert } from 'lucide-vue-next'
-import { unwrap } from '@marpokat/console-client'
+import { errorMessage, unwrap } from '@marpokat/console-client'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
@@ -19,6 +19,22 @@ const { data: sessions, isPending: sessionsPending } = useQuery({
   queryKey: ['me', 'sessions'],
   queryFn: async () => (await unwrap(api.GET('/me/sessions'))).sessions ?? [],
 })
+// sign out one device (a lost laptop, a shared computer); the other sessions stay
+const ending = ref<string | null>(null)
+async function endSession(id: string) {
+  ending.value = id
+  try {
+    await unwrap(api.DELETE('/me/sessions/{session_id}', { params: { path: { session_id: id } } }))
+    queryClient.setQueryData<typeof sessions.value>(['me', 'sessions'], (old) => old?.filter((s) => s.id !== id))
+    queryClient.invalidateQueries({ queryKey: ['me', 'audit'] })
+    show('That session is signed out')
+  } catch (e) {
+    show(errorMessage(e), 'error')
+  } finally {
+    ending.value = null
+  }
+}
+
 const { data: events, isPending: eventsPending } = useQuery({
   queryKey: ['me', 'audit'],
   queryFn: async () => (await unwrap(api.GET('/me/audit', { params: { query: { limit: 50 } } }))).events ?? [],
@@ -143,6 +159,11 @@ async function changePassword() {
           <div class="soft min-w-0 text-sm">
             {{ s.ip || 'unknown address' }} · active {{ relativeTime(s.last_seen_at ?? '') }} · signed in
             {{ shortDate(s.created_at ?? '') }}
+          </div>
+          <div v-if="!s.current" class="flex md:justify-end">
+            <button type="button" class="mp-btn mp-btn--ghost" :disabled="ending === s.id" @click="endSession(s.id!)">
+              {{ ending === s.id ? 'Signing out…' : 'Sign out' }}
+            </button>
           </div>
         </div>
       </SettingsSection>

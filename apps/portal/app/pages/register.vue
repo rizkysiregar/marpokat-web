@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { unwrap } from '@marpokat/console-client'
+import { ConsoleError, unwrap } from '@marpokat/console-client'
 
 definePageMeta({ middleware: 'guest' })
 useSeoMeta({ title: 'Create an account' })
 
 const { config, load } = useSiteConfig()
-onMounted(() => load())
+// sign up can be closed on the server (CONSOLE_REGISTRATION_OPEN); the page says so instead of offering the form
+const closed = ref(false)
+onMounted(async () => {
+  load()
+  try {
+    const st = await unwrap(useApi().GET('/status'))
+    closed.value = st.registration_open === false
+  } catch {
+    // unknown: offer the form, the server answers if it is closed
+  }
+})
 const form = useForm(registerSchema, { name: '', email: '', password: '' })
 const captcha = ref('')
 const turnstile = ref<{ reset: () => void }>()
@@ -13,7 +23,12 @@ const sentTo = ref('')
 
 async function register() {
   const ok = await form.submit(async (d) => {
-    await unwrap(useApi().POST('/auth/register', { body: { ...d, turnstile_token: captcha.value } }))
+    try {
+      await unwrap(useApi().POST('/auth/register', { body: { ...d, turnstile_token: captcha.value } }))
+    } catch (e) {
+      if (e instanceof ConsoleError && e.code === 'registration_closed') closed.value = true
+      throw e
+    }
     sentTo.value = d.email
   })
   if (!ok) turnstile.value?.reset()
@@ -21,7 +36,13 @@ async function register() {
 </script>
 
 <template>
-  <AuthCard v-if="sentTo" heading="Check your e-mail">
+  <AuthCard v-if="closed" heading="Sign up is closed for now" lead="New accounts cannot be made at the moment.">
+    <p class="text-center">
+      If you already have an account, you can sign in as usual. Please come back later to create one.
+    </p>
+    <NuxtLink to="/login" class="mp-btn mp-btn--primary mt-5 w-full">Go to sign in</NuxtLink>
+  </AuthCard>
+  <AuthCard v-else-if="sentTo" heading="Check your e-mail">
     <p class="text-center">
       If <strong class="break-all">{{ sentTo }}</strong> can be used, a message with a link to confirm it is on its way.
       The link works for 24 hours.
