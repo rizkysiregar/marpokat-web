@@ -9,8 +9,19 @@ import { ConsoleError, errorMessage } from '@marpokat/console-client'
  *   const form = useForm(schema, { email: '', password: '' })
  *   form.submit(async (data) => { await session.login(data.email, data.password) })
  */
-export function useForm<S extends z.ZodObject>(schema: S, initial: z.input<S>) {
-  const values = reactive({ ...initial }) as z.input<S>
+export interface FormOptions {
+  /** API field name -> form field, when they differ (`{ new_password: 'next' }`). */
+  fields?: Record<string, string>
+  /** API error code -> the form field it is about, and what to say there (`{ wrong_password: { field, message } }`). */
+  codes?: Record<string, { field: string; message: string }>
+}
+
+export function useForm<S extends z.ZodType<Record<string, unknown>>>(
+  schema: S,
+  initial: z.input<S>,
+  options: FormOptions = {},
+) {
+  const values = reactive({ ...(initial as Record<string, unknown>) }) as z.input<S>
   const errors = reactive<Record<string, string>>({})
   const formError = ref('')
   const busy = ref(false)
@@ -32,15 +43,23 @@ export function useForm<S extends z.ZodObject>(schema: S, initial: z.input<S>) {
     return null
   }
 
-  /** Shows an error from the API: per field when it names fields this form has, else above the form. */
+  /** Shows an error from the API: on the field it is about when the form has it, else above the form. */
   function showError(e: unknown) {
-    const fields = e instanceof ConsoleError ? e.fields : {}
-    const known = Object.entries(fields).filter(([k]) => k in (values as object))
-    if (known.length) {
-      for (const [k, v] of known) errors[k] = sentence(v)
-    } else {
-      formError.value = errorMessage(e)
+    if (e instanceof ConsoleError) {
+      const byCode = options.codes?.[e.code]
+      if (byCode && byCode.field in (values as object)) {
+        errors[byCode.field] = byCode.message
+        return
+      }
+      const known = Object.entries(e.fields)
+        .map(([k, v]) => [options.fields?.[k] ?? k, v] as const)
+        .filter(([k]) => k in (values as object))
+      if (known.length) {
+        for (const [k, v] of known) errors[k] = sentence(v)
+        return
+      }
     }
+    formError.value = errorMessage(e)
   }
 
   async function submit(send: (data: z.output<S>) => Promise<void>): Promise<boolean> {

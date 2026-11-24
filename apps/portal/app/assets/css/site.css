@@ -337,3 +337,197 @@
     }
   }
 }
+
+/* ---------- The signed-in area (Workspace-like: side navigation, sections of setting rows, snackbars) ---------- */
+@layer components {
+  .ws-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: var(--mp-r-pill);
+    color: var(--mp-ink);
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .ws-nav-item:hover {
+    background: var(--mp-surface-2);
+    text-decoration: none;
+  }
+  .ws-nav-item[aria-current='page'] {
+    background: var(--mp-flesh);
+    color: var(--mp-on-flesh);
+  }
+  .ws-nav-item svg {
+    flex: none;
+  }
+
+  .ws-section {
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-line);
+    border-radius: var(--mp-r-lg);
+    overflow: hidden;
+  }
+  .ws-section__head {
+    padding: 20px 24px 12px;
+  }
+  .ws-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px 24px;
+    align-items: center;
+    padding: 16px 24px;
+    border-top: 1px solid var(--mp-line);
+  }
+  @media (min-width: 720px) {
+    .ws-row {
+      grid-template-columns: 13rem minmax(0, 1fr) auto;
+    }
+  }
+  .ws-row__label {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ws-row__hint {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--mp-ink-soft);
+    font-weight: 400;
+  }
+
+  .ws-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 20px;
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-line);
+    border-radius: var(--mp-r-lg);
+  }
+  @media (max-width: 639px) {
+    .ws-stat {
+      padding: 14px;
+    }
+    .ws-stat > span:first-child {
+      font-size: 12px;
+    }
+  }
+  .ws-stat__value {
+    font: 800 clamp(22px, 6vw, 32px) / 1 var(--mp-font-display);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ws-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--mp-r-pill);
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--mp-surface-2);
+    color: var(--mp-ink-soft);
+    border: 1px solid var(--mp-line);
+  }
+  .ws-chip::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .ws-chip--on {
+    background: color-mix(in srgb, var(--mp-success) 12%, var(--mp-surface));
+    color: var(--mp-success);
+    border-color: color-mix(in srgb, var(--mp-success) 35%, var(--mp-line));
+  }
+  .ws-chip--off {
+    background: color-mix(in srgb, var(--mp-danger) 10%, var(--mp-surface));
+    color: var(--mp-danger);
+    border-color: color-mix(in srgb, var(--mp-danger) 35%, var(--mp-line));
+  }
+
+  .ws-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  /* a switch: a button with role=switch and aria-checked */
+  .ws-switch {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 26px;
+    border-radius: var(--mp-r-pill);
+    background: var(--mp-line);
+    border: 0;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .ws-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--mp-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transition: transform 0.15s;
+  }
+  .ws-switch[aria-checked='true'] {
+    background: var(--mp-primary);
+  }
+  .ws-switch[aria-checked='true']::after {
+    transform: translateX(18px);
+  }
+  .ws-switch:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* the native <dialog> */
+  .ws-dialog {
+    width: min(32rem, calc(100vw - 32px));
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--mp-line);
+    border-radius: var(--mp-r-lg);
+    background: var(--mp-surface);
+    color: var(--mp-ink);
+    box-shadow: var(--mp-shadow);
+  }
+  .ws-dialog::backdrop {
+    background: color-mix(in srgb, var(--mp-skin) 45%, transparent);
+  }
+
+  .ws-snackbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 16rem;
+    max-width: calc(100vw - 32px);
+    padding: 14px 18px;
+    border-radius: var(--mp-r-md);
+    background: var(--mp-skin);
+    color: var(--mp-on-skin);
+    box-shadow: var(--mp-shadow);
+    font-size: 14px;
+  }
+  .ws-snackbar--error {
+    background: var(--mp-danger);
+    color: var(--mp-surface);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-switch,
+  .ws-switch::after {
+    transition: none;
+  }
+}

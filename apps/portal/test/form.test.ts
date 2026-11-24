@@ -53,3 +53,34 @@ describe('useForm', () => {
     expect(form.busy.value).toBe(false)
   })
 })
+
+describe('useForm options', () => {
+  it('maps API field names and error codes onto the form fields', async () => {
+    const { passwordChangeSchema } = await import('../app/utils/schemas')
+    const form = useForm(
+      passwordChangeSchema,
+      { current: 'old', next: 'a-new-password', repeat: 'a-new-password' },
+      {
+        fields: { new_password: 'next' },
+        codes: { wrong_password: { field: 'current', message: 'Not your password.' } },
+      },
+    )
+    await form.submit(async () => {
+      throw new ConsoleError(403, 'wrong_password', 'the password is not right')
+    })
+    expect(form.errors).toEqual({ current: 'Not your password.' })
+    await form.submit(async () => {
+      throw new ConsoleError(400, 'validation_failed', 'invalid', {
+        fields: { new_password: 'must not be your e-mail' },
+      })
+    })
+    expect(form.errors).toEqual({ next: 'Must not be your e-mail.' })
+  })
+
+  it('checks that the two new passwords match', async () => {
+    const { passwordChangeSchema } = await import('../app/utils/schemas')
+    const form = useForm(passwordChangeSchema, { current: 'x', next: 'a-new-password', repeat: 'a-new-passwork' })
+    expect(await form.submit(async () => {})).toBe(false)
+    expect(form.errors.repeat).toBe('The two new passwords are not the same.')
+  })
+})
