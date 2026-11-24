@@ -6,3 +6,5 @@ pnpm-lock.yaml
 **/*.md
 # the theme as specified, unchanged (its contrast test reads it as written)
 packages/theme/src/marpokat-theme.css
+# a copy of marpokat/spec/console.yaml, kept as it is there
+packages/console-client/spec/console.yaml

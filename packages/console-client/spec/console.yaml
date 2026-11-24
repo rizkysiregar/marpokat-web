@@ -49,17 +49,13 @@ info:
     Same shape as the chat API: `{ "error": { "code", "message", "details?" } }`. Limits answer `429 rate_limited`
     with `Retry-After`.
 servers:
-  - url: https://marpokat.rizkysiregar.my.id/console/v1
-    description: the portal (production)
-  - url: https://admin-marpokat.rizkysiregar.my.id/console/v1
-    description: the admin app (production)
-  - url: https://app-dev-marpokat.rizkysiregar.my.id/console/v1
-    description: the portal (development)
+  - url: /console/v1
+    description: On the host of the portal or the admin app (the ingress routes this path to the Console API)
 tags:
   - { name: Auth }
   - { name: Account }
   - { name: Projects }
-  - { name: Platform admin, description: 'Only for accounts with `is_platform_admin`' }
+  - { name: Platform admin, description: "Only for accounts with `is_platform_admin`" }
 security: []
 paths:
   /status:
@@ -68,22 +64,7 @@ paths:
       summary: What the sign up page should offer
       operationId: status
       responses:
-        '200':
-          {
-            description: OK,
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [registration_open],
-                        properties: { registration_open: { type: boolean } },
-                      },
-                  },
-              },
-          }
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [registration_open], properties: { registration_open: { type: boolean } } } } } }
   /auth/register:
     post:
       tags: [Auth]
@@ -101,25 +82,13 @@ paths:
                 email: { type: string, format: email, maxLength: 254 }
                 password: { type: string, minLength: 10, maxLength: 128 }
                 name: { type: string, minLength: 1, maxLength: 100 }
-                turnstile_token: { $ref: '#/components/schemas/TurnstileToken' }
+                turnstile_token: { $ref: "#/components/schemas/TurnstileToken" }
       responses:
-        '201':
-          {
-            description: Registered,
-            content: { application/json: { schema: { type: object, properties: { message: { type: string } } } } },
-          }
-        '400':
-          {
-            description: 'Validation failed, or `captcha_failed`',
-            content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-          }
-        '403':
-          {
-            description: 'Sign up is closed for now (`registration_closed`)',
-            content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-          }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/CaptchaUnavailable' }
+        "201": { description: Registered, content: { application/json: { schema: { type: object, properties: { message: { type: string } } } } } }
+        "400": { description: "Validation failed, or `captcha_failed`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "Sign up is closed for now (`registration_closed`)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/CaptchaUnavailable" }
   /auth/verify-email:
     post:
       tags: [Auth]
@@ -127,15 +96,10 @@ paths:
       operationId: verifyEmail
       requestBody:
         required: true
-        content:
-          { application/json: { schema: { type: object, required: [token], properties: { token: { type: string } } } } }
+        content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string } } } } }
       responses:
-        '204': { description: Verified }
-        '400':
-          {
-            description: 'Unknown, used or expired token',
-            content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-          }
+        "204": { description: Verified }
+        "400": { description: "Unknown, used or expired token", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /auth/resend-verification:
     post:
       tags: [Auth]
@@ -144,9 +108,9 @@ paths:
       operationId: resendVerification
       security: [{ session: [] }]
       responses:
-        '204': { description: Sent (or already verified) }
-        '401': { $ref: '#/components/responses/Unauthenticated' }
-        '429': { $ref: '#/components/responses/RateLimited' }
+        "204": { description: Sent (or already verified) }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
   /auth/login:
     post:
       tags: [Auth]
@@ -158,39 +122,16 @@ paths:
       operationId: login
       requestBody:
         required: true
-        content:
-          {
-            application/json:
-              {
-                schema:
-                  {
-                    type: object,
-                    required: [email, password],
-                    properties: { email: { type: string }, password: { type: string } },
-                  },
-              },
-          }
+        content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string }, password: { type: string } } } } }
       responses:
-        '200':
+        "200":
           description: Signed in
           headers:
-            Set-Cookie:
-              {
-                description: '`__Host-mp_session=...; Path=/; Max-Age=...; HttpOnly; Secure; SameSite=Strict`',
-                schema: { type: string },
-              }
-          content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } }
-        '401':
-          {
-            description: invalid_credentials,
-            content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-          }
-        '403':
-          {
-            description: 'The account is disabled (`account_disabled`), or not an administrator signing in on the admin app (`forbidden`)',
-            content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-          }
-        '429': { $ref: '#/components/responses/RateLimited' }
+            Set-Cookie: { description: "`__Host-mp_session=...; Path=/; Max-Age=...; HttpOnly; Secure; SameSite=Strict`", schema: { type: string } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        "401": { description: invalid_credentials, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: "The account is disabled (`account_disabled`), or not an administrator signing in on the admin app (`forbidden`)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/RateLimited" }
   /auth/logout:
     post:
       tags: [Auth]
@@ -199,7 +140,7 @@ paths:
       operationId: logout
       security: [{ session: [] }]
       responses:
-        '204': { description: Signed out }
+        "204": { description: Signed out }
   /auth/forgot-password:
     post:
       tags: [Auth]
@@ -208,28 +149,12 @@ paths:
       operationId: forgotPassword
       requestBody:
         required: true
-        content:
-          {
-            application/json:
-              {
-                schema:
-                  {
-                    type: object,
-                    required: [email],
-                    properties:
-                      { email: { type: string }, turnstile_token: { $ref: '#/components/schemas/TurnstileToken' } },
-                  },
-              },
-          }
+        content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string }, turnstile_token: { $ref: "#/components/schemas/TurnstileToken" } } } } }
       responses:
-        '204': { description: Accepted }
-        '400':
-          {
-            description: '`captcha_failed`',
-            content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-          }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/CaptchaUnavailable' }
+        "204": { description: Accepted }
+        "400": { description: "`captcha_failed`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/CaptchaUnavailable" }
   /auth/reset-password:
     post:
       tags: [Auth]
@@ -238,21 +163,10 @@ paths:
       operationId: resetPassword
       requestBody:
         required: true
-        content:
-          {
-            application/json:
-              {
-                schema:
-                  {
-                    type: object,
-                    required: [token, password],
-                    properties: { token: { type: string }, password: { type: string, minLength: 10, maxLength: 128 } },
-                  },
-              },
-          }
+        content: { application/json: { schema: { type: object, required: [token, password], properties: { token: { type: string }, password: { type: string, minLength: 10, maxLength: 128 } } } } }
       responses:
-        '204': { description: Changed }
-        '400': { $ref: '#/components/responses/Validation' }
+        "204": { description: Changed }
+        "400": { $ref: "#/components/responses/Validation" }
   /me:
     get:
       tags: [Account]
@@ -260,8 +174,8 @@ paths:
       operationId: getMe
       security: [{ session: [] }]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } } }
-        '401': { $ref: '#/components/responses/Unauthenticated' }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
     patch:
       tags: [Account]
       summary: Change the name
@@ -269,14 +183,10 @@ paths:
       security: [{ session: [] }]
       requestBody:
         required: true
-        content:
-          {
-            application/json:
-              { schema: { type: object, properties: { name: { type: string, minLength: 1, maxLength: 100 } } } },
-          }
+        content: { application/json: { schema: { type: object, properties: { name: { type: string, minLength: 1, maxLength: 100 } } } } }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } } }
-        '400': { $ref: '#/components/responses/Validation' }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "400": { $ref: "#/components/responses/Validation" }
   /me/password:
     put:
       tags: [Account]
@@ -286,26 +196,11 @@ paths:
       security: [{ session: [] }]
       requestBody:
         required: true
-        content:
-          {
-            application/json:
-              {
-                schema:
-                  {
-                    type: object,
-                    required: [current_password, new_password],
-                    properties:
-                      {
-                        current_password: { type: string },
-                        new_password: { type: string, minLength: 10, maxLength: 128 },
-                      },
-                  },
-              },
-          }
+        content: { application/json: { schema: { type: object, required: [current_password, new_password], properties: { current_password: { type: string }, new_password: { type: string, minLength: 10, maxLength: 128 } } } } }
       responses:
-        '204': { description: Changed }
-        '400': { $ref: '#/components/responses/Validation' }
-        '403': { $ref: '#/components/responses/WrongPassword' }
+        "204": { description: Changed }
+        "400": { $ref: "#/components/responses/Validation" }
+        "403": { $ref: "#/components/responses/WrongPassword" }
   /me/sessions:
     get:
       tags: [Account]
@@ -313,21 +208,7 @@ paths:
       operationId: listSessions
       security: [{ session: [] }]
       responses:
-        '200':
-          {
-            description: OK,
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        properties: { sessions: { type: array, items: { $ref: '#/components/schemas/SessionInfo' } } },
-                      },
-                  },
-              },
-          }
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { sessions: { type: array, items: { $ref: "#/components/schemas/SessionInfo" } } } } } } }
   /me/sessions/{session_id}:
     delete:
       tags: [Account]
@@ -338,8 +219,8 @@ paths:
       parameters:
         - { name: session_id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        '204': { description: Ended }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "204": { description: Ended }
+        "404": { $ref: "#/components/responses/NotFound" }
   /me/audit:
     get:
       tags: [Account]
@@ -349,21 +230,7 @@ paths:
       parameters:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
       responses:
-        '200':
-          {
-            description: OK,
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        properties: { events: { type: array, items: { $ref: '#/components/schemas/AuditEvent' } } },
-                      },
-                  },
-              },
-          }
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { events: { type: array, items: { $ref: "#/components/schemas/AuditEvent" } } } } } } }
   /projects:
     get:
       tags: [Projects]
@@ -371,21 +238,7 @@ paths:
       operationId: listProjects
       security: [{ session: [] }]
       responses:
-        '200':
-          {
-            description: OK,
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        properties: { projects: { type: array, items: { $ref: '#/components/schemas/Project' } } },
-                      },
-                  },
-              },
-          }
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { projects: { type: array, items: { $ref: "#/components/schemas/Project" } } } } } } }
     post:
       tags: [Projects]
       summary: Create a project
@@ -401,41 +254,23 @@ paths:
               required: [name]
               properties:
                 name: { type: string, minLength: 1, maxLength: 100 }
-                slug:
-                  {
-                    type: string,
-                    pattern: '^[a-z0-9][a-z0-9-]{1,62}$',
-                    description: 'Chosen from the name when left out; a number is added when taken.',
-                  }
+                slug: { type: string, pattern: "^[a-z0-9][a-z0-9-]{1,62}$", description: "Chosen from the name when left out; a number is added when taken." }
       responses:
-        '201':
-          {
-            description: Created,
-            content: { application/json: { schema: { $ref: '#/components/schemas/ProjectWithSecret' } } },
-          }
-        '400': { $ref: '#/components/responses/Validation' }
-        '403':
-          {
-            description: '`email_not_verified` or `project_limit_reached`',
-            content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-          }
-        '409':
-          {
-            description: The slug is taken,
-            content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-          }
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/ProjectWithSecret" } } } }
+        "400": { $ref: "#/components/responses/Validation" }
+        "403": { description: "`email_not_verified` or `project_limit_reached`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: The slug is taken, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /projects/{project_id}:
     parameters:
-      - { $ref: '#/components/parameters/ProjectId' }
+      - { $ref: "#/components/parameters/ProjectId" }
     get:
       tags: [Projects]
       summary: One project, with its usage
       operationId: getProject
       security: [{ session: [] }]
       responses:
-        '200':
-          { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectDetail' } } } }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ProjectDetail" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
     patch:
       tags: [Projects]
       summary: Rename, or change what clients may do
@@ -452,9 +287,9 @@ paths:
                 client_can_create_dm: { type: boolean }
                 client_can_create_group: { type: boolean }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } }
-        '400': { $ref: '#/components/responses/Validation' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } } }
+        "400": { $ref: "#/components/responses/Validation" }
+        "404": { $ref: "#/components/responses/NotFound" }
     delete:
       tags: [Projects]
       summary: Delete the project, after a grace period
@@ -463,18 +298,14 @@ paths:
       security: [{ session: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: '#/components/schemas/PasswordConfirmation' } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/PasswordConfirmation" } } }
       responses:
-        '202':
-          {
-            description: Scheduled,
-            content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } },
-          }
-        '403': { $ref: '#/components/responses/WrongPassword' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "202": { description: Scheduled, content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } } }
+        "403": { $ref: "#/components/responses/WrongPassword" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /projects/{project_id}/restore:
     parameters:
-      - { $ref: '#/components/parameters/ProjectId' }
+      - { $ref: "#/components/parameters/ProjectId" }
     post:
       tags: [Projects]
       summary: Cancel a scheduled deletion
@@ -482,9 +313,8 @@ paths:
       operationId: restoreProject
       security: [{ session: [] }]
       responses:
-        '200':
-          { description: Restored, content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "200": { description: Restored, content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
   /projects/{project_id}/rotate-secret:
     post:
       tags: [Projects]
@@ -493,21 +323,17 @@ paths:
       operationId: rotateSecret
       security: [{ session: [] }]
       parameters:
-        - { $ref: '#/components/parameters/ProjectId' }
+        - { $ref: "#/components/parameters/ProjectId" }
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: '#/components/schemas/PasswordConfirmation' } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/PasswordConfirmation" } } }
       responses:
-        '200':
-          {
-            description: OK,
-            content: { application/json: { schema: { type: object, properties: { api_secret: { type: string } } } } },
-          }
-        '403': { $ref: '#/components/responses/WrongPassword' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { api_secret: { type: string } } } } } }
+        "403": { $ref: "#/components/responses/WrongPassword" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /projects/{project_id}/push:
     parameters:
-      - { $ref: '#/components/parameters/ProjectId' }
+      - { $ref: "#/components/parameters/ProjectId" }
     put:
       tags: [Projects]
       summary: Set the Firebase service account used for push notifications
@@ -522,24 +348,21 @@ paths:
               type: object
               required: [service_account, password]
               properties:
-                service_account:
-                  { type: string, description: 'The JSON key file of a Firebase service account, as text.' }
+                service_account: { type: string, description: "The JSON key file of a Firebase service account, as text." }
                 password: { type: string }
       responses:
-        '200':
-          { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PushStatus' } } } }
-        '400': { $ref: '#/components/responses/Validation' }
-        '403': { $ref: '#/components/responses/WrongPassword' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PushStatus" } } } }
+        "400": { $ref: "#/components/responses/Validation" }
+        "403": { $ref: "#/components/responses/WrongPassword" }
+        "404": { $ref: "#/components/responses/NotFound" }
     get:
       tags: [Projects]
       summary: Whether push is set up
       operationId: getPush
       security: [{ session: [] }]
       responses:
-        '200':
-          { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PushStatus' } } } }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PushStatus" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
     delete:
       tags: [Projects]
       summary: Remove the push credentials
@@ -547,11 +370,11 @@ paths:
       security: [{ session: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: '#/components/schemas/PasswordConfirmation' } } }
+        content: { application/json: { schema: { $ref: "#/components/schemas/PasswordConfirmation" } } }
       responses:
-        '204': { description: Removed }
-        '403': { $ref: '#/components/responses/WrongPassword' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "204": { description: Removed }
+        "403": { $ref: "#/components/responses/WrongPassword" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /projects/{project_id}/disable:
     post:
       tags: [Projects]
@@ -560,7 +383,7 @@ paths:
       operationId: setProjectDisabled
       security: [{ session: [] }]
       parameters:
-        - { $ref: '#/components/parameters/ProjectId' }
+        - { $ref: "#/components/parameters/ProjectId" }
       requestBody:
         required: true
         content:
@@ -570,9 +393,9 @@ paths:
               required: [disabled, password]
               properties: { disabled: { type: boolean }, password: { type: string } }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } }
-        '403': { $ref: '#/components/responses/WrongPassword' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } } }
+        "403": { $ref: "#/components/responses/WrongPassword" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /admin/accounts:
     get:
       tags: [Platform admin]
@@ -580,35 +403,12 @@ paths:
       operationId: adminListAccounts
       security: [{ session: [] }]
       parameters:
-        - {
-            name: q,
-            in: query,
-            description: 'Only accounts whose e-mail or name contains this',
-            schema: { type: string, maxLength: 100 },
-          }
+        - { name: q, in: query, description: "Only accounts whose e-mail or name contains this", schema: { type: string, maxLength: 100 } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
         - { name: cursor, in: query, schema: { type: string } }
       responses:
-        '200':
-          {
-            description: OK,
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        properties:
-                          {
-                            accounts: { type: array, items: { $ref: '#/components/schemas/Account' } },
-                            next_cursor: { type: [string, 'null'] },
-                          },
-                      },
-                  },
-              },
-          }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { accounts: { type: array, items: { $ref: "#/components/schemas/Account" } }, next_cursor: { type: [string, "null"] } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /admin/accounts/{account_id}:
     get:
       tags: [Platform admin]
@@ -618,19 +418,19 @@ paths:
       parameters:
         - { name: account_id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  account: { $ref: '#/components/schemas/Account' }
-                  projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
-                  sessions: { type: array, items: { $ref: '#/components/schemas/SessionInfo' } }
-                  events: { type: array, items: { $ref: '#/components/schemas/AuditEvent' } }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+                  account: { $ref: "#/components/schemas/Account" }
+                  projects: { type: array, items: { $ref: "#/components/schemas/Project" } }
+                  sessions: { type: array, items: { $ref: "#/components/schemas/SessionInfo" } }
+                  events: { type: array, items: { $ref: "#/components/schemas/AuditEvent" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /admin/accounts/{account_id}/sign-out:
     post:
       tags: [Platform admin]
@@ -640,14 +440,10 @@ paths:
       parameters:
         - { name: account_id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        '204': { description: Signed out }
-        '400':
-          {
-            description: Not your own account,
-            content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-          }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "204": { description: Signed out }
+        "400": { description: Not your own account, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /admin/accounts/{account_id}/disable:
     post:
       tags: [Platform admin]
@@ -659,15 +455,11 @@ paths:
         - { name: account_id, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
         required: true
-        content:
-          {
-            application/json:
-              { schema: { type: object, required: [disabled], properties: { disabled: { type: boolean } } } },
-          }
+        content: { application/json: { schema: { type: object, required: [disabled], properties: { disabled: { type: boolean } } } } }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } } }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /admin/projects:
     get:
       tags: [Platform admin]
@@ -675,22 +467,8 @@ paths:
       operationId: adminListProjects
       security: [{ session: [] }]
       responses:
-        '200':
-          {
-            description: OK,
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        properties: { projects: { type: array, items: { $ref: '#/components/schemas/AdminProject' } } },
-                      },
-                  },
-              },
-          }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { projects: { type: array, items: { $ref: "#/components/schemas/AdminProject" } } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /admin/projects/{project_id}/disable:
     post:
       tags: [Platform admin]
@@ -698,19 +476,14 @@ paths:
       operationId: adminSetProjectDisabled
       security: [{ session: [] }]
       parameters:
-        - { $ref: '#/components/parameters/ProjectId' }
+        - { $ref: "#/components/parameters/ProjectId" }
       requestBody:
         required: true
-        content:
-          {
-            application/json:
-              { schema: { type: object, required: [disabled], properties: { disabled: { type: boolean } } } },
-          }
+        content: { application/json: { schema: { type: object, required: [disabled], properties: { disabled: { type: boolean } } } } }
       responses:
-        '200':
-          { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AdminProject' } } } }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AdminProject" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /admin/stats:
     get:
       tags: [Platform admin]
@@ -718,7 +491,7 @@ paths:
       operationId: adminStats
       security: [{ session: [] }]
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
@@ -731,7 +504,7 @@ paths:
                   users: { type: integer }
                   channels: { type: integer }
                   messages: { type: integer, format: int64 }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /admin/stats/series:
     get:
       tags: [Platform admin]
@@ -742,7 +515,7 @@ paths:
       parameters:
         - { name: days, in: query, schema: { type: integer, enum: [7, 30, 90], default: 30 } }
       responses:
-        '200':
+        "200":
           description: Oldest day first, today last
           content:
             application/json:
@@ -768,39 +541,30 @@ paths:
                         name: { type: string }
                         slug: { type: string }
                         messages: { type: integer, format: int64 }
-        '400': { $ref: '#/components/responses/Validation' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        "400": { $ref: "#/components/responses/Validation" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /admin/projects/{project_id}:
     parameters:
-      - { $ref: '#/components/parameters/ProjectId' }
+      - { $ref: "#/components/parameters/ProjectId" }
     get:
       tags: [Platform admin]
       summary: One project with its owner, usage and push status
       operationId: adminGetProject
       security: [{ session: [] }]
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  project: { $ref: '#/components/schemas/AdminProject' }
-                  owner_id: { type: [string, 'null'], format: uuid }
-                  usage:
-                    {
-                      type: object,
-                      properties:
-                        {
-                          users: { type: integer },
-                          channels: { type: integer },
-                          messages: { type: integer, format: int64 },
-                        },
-                    }
-                  push: { $ref: '#/components/schemas/PushStatus' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+                  project: { $ref: "#/components/schemas/AdminProject" }
+                  owner_id: { type: [string, "null"], format: uuid }
+                  usage: { type: object, properties: { users: { type: integer }, channels: { type: integer }, messages: { type: integer, format: int64 } } }
+                  push: { $ref: "#/components/schemas/PushStatus" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /admin/audit:
     get:
       tags: [Platform admin]
@@ -813,69 +577,22 @@ paths:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
         - { name: cursor, in: query, description: The `next_cursor` of the previous page, schema: { type: string } }
       responses:
-        '200':
-          {
-            description: OK,
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        properties:
-                          {
-                            events: { type: array, items: { $ref: '#/components/schemas/AuditEvent' } },
-                            next_cursor: { type: [string, 'null'] },
-                          },
-                      },
-                  },
-              },
-          }
-        '400': { $ref: '#/components/responses/Validation' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { events: { type: array, items: { $ref: "#/components/schemas/AuditEvent" } }, next_cursor: { type: [string, "null"] } } } } } }
+        "400": { $ref: "#/components/responses/Validation" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 components:
   securitySchemes:
-    session: { type: apiKey, in: cookie, name: __Host-mp_session, description: 'Set by `login`; the browser sends it.' }
+    session: { type: apiKey, in: cookie, name: __Host-mp_session, description: "Set by `login`; the browser sends it." }
   parameters:
     ProjectId: { name: project_id, in: path, required: true, schema: { type: string, format: uuid } }
   responses:
-    Validation:
-      {
-        description: Validation failed,
-        content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-      }
-    Unauthenticated:
-      {
-        description: No valid session (`unauthenticated`),
-        content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-      }
-    Forbidden:
-      {
-        description: 'Not allowed (`forbidden`): not a platform administrator, or not an admin session',
-        content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-      }
-    NotFound:
-      {
-        description: 'Not found, also for a project of another account',
-        content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-      }
-    WrongPassword:
-      {
-        description: The password does not match (`wrong_password`),
-        content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-      }
-    CaptchaUnavailable:
-      {
-        description: Cloudflare could not be reached to check the Turnstile token (`captcha_unavailable`),
-        content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-      }
-    RateLimited:
-      {
-        description: Too many requests (`rate_limited`),
-        headers: { Retry-After: { schema: { type: integer } } },
-        content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } },
-      }
+    Validation: { description: Validation failed, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unauthenticated: { description: No valid session (`unauthenticated`), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: "Not allowed (`forbidden`): not a platform administrator, or not an admin session", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: "Not found, also for a project of another account", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    WrongPassword: { description: The password does not match (`wrong_password`), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    CaptchaUnavailable: { description: Cloudflare could not be reached to check the Turnstile token (`captcha_unavailable`), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    RateLimited: { description: Too many requests (`rate_limited`), headers: { Retry-After: { schema: { type: integer } } }, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   schemas:
     Error:
       type: object
@@ -884,8 +601,7 @@ components:
         error:
           type: object
           required: [code, message]
-          properties:
-            { code: { type: string }, message: { type: string }, details: { type: object, additionalProperties: true } }
+          properties: { code: { type: string }, message: { type: string }, details: { type: object, additionalProperties: true } }
     PasswordConfirmation:
       type: object
       required: [password]
@@ -909,14 +625,9 @@ components:
       type: object
       required: [expires_at, scope, account]
       properties:
-        expires_at:
-          {
-            type: string,
-            format: date-time,
-            description: 'When the session ends if it is not used (it is extended on use, 30 days at most).',
-          }
+        expires_at: { type: string, format: date-time, description: "When the session ends if it is not used (it is extended on use, 30 days at most)." }
         scope: { type: string, enum: [portal, admin] }
-        account: { $ref: '#/components/schemas/Account' }
+        account: { $ref: "#/components/schemas/Account" }
     SessionInfo:
       type: object
       properties:
@@ -931,11 +642,10 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
-        account_id: { type: string, format: uuid, description: 'Only in the platform audit log' }
-        account_email: { type: string, description: 'Only in the platform audit log' }
-        action:
-          { type: string, examples: [login, admin_login, password_changed, project_created, secret_rotated, push_set] }
-        target: { type: [string, 'null'] }
+        account_id: { type: string, format: uuid, description: "Only in the platform audit log" }
+        account_email: { type: string, description: "Only in the platform audit log" }
+        action: { type: string, examples: [login, admin_login, password_changed, project_created, secret_rotated, push_set] }
+        target: { type: [string, "null"] }
         ip: { type: string }
         at: { type: string, format: date-time }
     Project:
@@ -945,28 +655,23 @@ components:
         id: { type: string, format: uuid }
         slug: { type: string }
         name: { type: string }
-        api_key: { type: string, description: 'Public: goes into apps.' }
+        api_key: { type: string, description: "Public: goes into apps." }
         client_can_create_dm: { type: boolean }
         client_can_create_group: { type: boolean }
         push_configured: { type: boolean }
         disabled: { type: boolean }
-        delete_after:
-          {
-            type: [string, 'null'],
-            format: date-time,
-            description: 'When a deleted project is removed for good; null when it is not being deleted',
-          }
+        delete_after: { type: [string, "null"], format: date-time, description: "When a deleted project is removed for good; null when it is not being deleted" }
         created_at: { type: string, format: date-time }
     ProjectWithSecret:
       allOf:
-        - $ref: '#/components/schemas/Project'
+        - $ref: "#/components/schemas/Project"
         - type: object
           required: [api_secret]
           properties:
             api_secret: { type: string, description: "Shown once. Keep it in the app's backend, never in an app." }
     ProjectDetail:
       allOf:
-        - $ref: '#/components/schemas/Project'
+        - $ref: "#/components/schemas/Project"
         - type: object
           properties:
             usage:
@@ -983,7 +688,7 @@ components:
         client_email: { type: string }
     AdminProject:
       allOf:
-        - $ref: '#/components/schemas/Project'
+        - $ref: "#/components/schemas/Project"
         - type: object
           properties:
-            owner_email: { type: [string, 'null'] }
+            owner_email: { type: [string, "null"] }
