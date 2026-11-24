@@ -12,7 +12,7 @@ const { data, isPending, error } = useQuery({
   queryKey: ['projects'],
   queryFn: async () => (await unwrap(useApi().GET('/projects'))).projects ?? [],
 })
-const canCreate = computed(() => session.account?.email_verified ?? false)
+const canCreate = computed(() => (session.account?.email_verified ?? false) && !session.account?.delete_after)
 </script>
 
 <template>

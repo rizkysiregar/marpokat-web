@@ -19,6 +19,32 @@ const { data: sessions, isPending: sessionsPending } = useQuery({
   queryKey: ['me', 'sessions'],
   queryFn: async () => (await unwrap(api.GET('/me/sessions'))).sessions ?? [],
 })
+// delete the account (always after the grace period, marpokat PLAN D80)
+const deleteOpen = ref(false)
+const del = reactive({ confirm: '', password: '', confirmError: '', error: '', busy: false })
+function openDelete() {
+  Object.assign(del, { confirm: '', password: '', confirmError: '', error: '', busy: false })
+  deleteOpen.value = true
+}
+async function deleteAccount() {
+  del.confirmError = del.error = ''
+  if (del.confirm.trim().toLowerCase() !== session.account?.email.toLowerCase())
+    return (del.confirmError = 'Type your e-mail exactly.')
+  if (!del.password) return (del.error = 'Enter your password.')
+  del.busy = true
+  try {
+    session.account = await unwrap(api.DELETE('/me', { body: { confirm: del.confirm.trim(), password: del.password } }))
+    deleteOpen.value = false
+    queryClient.invalidateQueries()
+    show('Your account is deleted. You can restore it until it is removed for good.')
+  } catch (e) {
+    del.error = (e as { code?: string }).code === 'wrong_password' ? 'That password is not right.' : errorMessage(e)
+    del.password = ''
+  } finally {
+    del.busy = false
+  }
+}
+
 // sign out one device (a lost laptop, a shared computer); the other sessions stay
 const ending = ref<string | null>(null)
 async function endSession(id: string) {
@@ -185,6 +211,20 @@ async function changePassword() {
           <div class="soft text-sm md:text-right" :title="dateTime(e.at ?? '')">{{ relativeTime(e.at ?? '') }}</div>
         </div>
       </SettingsSection>
+
+      <SettingsSection
+        v-if="!session.account.delete_after"
+        title="Delete your account"
+        description="Your account and all its projects (users, conversations, messages and files) are removed for good after 3 days. Your projects stop at once; until then you can sign in and restore everything."
+        danger
+      >
+        <SettingsRow label="Delete account" hint="We send you an e-mail with the date.">
+          <span class="soft text-sm">{{ session.account.email }}</span>
+          <template #action>
+            <button type="button" class="mp-btn mp-btn--danger" @click="openDelete">Delete my account</button>
+          </template>
+        </SettingsRow>
+      </SettingsSection>
     </div>
 
     <AppDialog
@@ -230,6 +270,37 @@ async function changePassword() {
           </button>
           <button class="mp-btn mp-btn--primary" :disabled="pwForm.busy.value">
             {{ pwForm.busy.value ? 'Changing…' : 'Change password' }}
+          </button>
+        </div>
+      </form>
+    </AppDialog>
+    <AppDialog
+      v-model:open="deleteOpen"
+      title="Delete your account?"
+      description="All your projects stop now. After 3 days your account and everything in your projects are removed for good. Until then you can sign in and restore it."
+    >
+      <form class="space-y-4" novalidate @submit.prevent="deleteAccount">
+        <FormField
+          v-model="del.confirm"
+          name="delete-confirm"
+          :label="`Type ${session.account?.email} to confirm`"
+          autocomplete="off"
+          :error="del.confirmError"
+        />
+        <FormField
+          v-model="del.password"
+          name="delete-password"
+          label="Your password"
+          type="password"
+          autocomplete="current-password"
+          :error="del.error"
+        />
+        <div class="flex justify-end gap-2">
+          <button type="button" class="mp-btn mp-btn--ghost" :disabled="del.busy" @click="deleteOpen = false">
+            Cancel
+          </button>
+          <button class="mp-btn mp-btn--danger" :disabled="del.busy">
+            {{ del.busy ? 'Deleting…' : 'Delete my account' }}
           </button>
         </div>
       </form>
