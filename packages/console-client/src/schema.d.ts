@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the sign up page should offer */
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -198,6 +215,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign out one session of the account
+         * @description Ending the current session is a sign out (the cookie is cleared). A session of another account is 404.
+         */
+        delete: operations["endSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/audit": {
         parameters: {
             query?: never;
@@ -249,11 +286,37 @@ export interface paths {
         get: operations["getProject"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete the project, after a grace period
+         * @description Switches it off now and sets `delete_after`. Asks the password. Asking again changes nothing.
+         */
+        delete: operations["deleteProject"];
         options?: never;
         head?: never;
         /** Rename, or change what clients may do */
         patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/projects/{project_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a scheduled deletion
+         * @description The project stays switched off.
+         */
+        post: operations["restoreProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/projects/{project_id}/rotate-secret": {
@@ -337,6 +400,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One account, its projects, sessions and recent security events */
+        get: operations["adminGetAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts/{account_id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End every session of an account, without disabling it */
+        post: operations["adminSignOutAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/accounts/{account_id}/disable": {
         parameters: {
             query?: never;
@@ -408,6 +505,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/stats/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Per day (UTC) over a period, and the busiest projects of it
+         * @description New accounts, new projects, messages sent and people who sent one (system messages are not counted).
+         */
+        get: operations["adminStatsSeries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** One project with its owner, usage and push status */
+        get: operations["adminGetProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The security events of every account, newest first */
+        get: operations["adminAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -461,6 +614,15 @@ export interface components {
             scope?: "portal" | "admin";
         };
         AuditEvent: {
+            /** Format: uuid */
+            id?: string;
+            /**
+             * Format: uuid
+             * @description Only in the platform audit log
+             */
+            account_id?: string;
+            /** @description Only in the platform audit log */
+            account_email?: string;
             /**
              * @example login
              * @example admin_login
@@ -486,6 +648,11 @@ export interface components {
             client_can_create_group?: boolean;
             push_configured?: boolean;
             disabled?: boolean;
+            /**
+             * Format: date-time
+             * @description When a deleted project is removed for good; null when it is not being deleted
+             */
+            delete_after?: string | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -585,6 +752,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        registration_open: boolean;
+                    };
+                };
+            };
+        };
+    };
     register: {
         parameters: {
             query?: never;
@@ -617,6 +806,15 @@ export interface operations {
             };
             /** @description Validation failed, or `captcha_failed` */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Sign up is closed for now (`registration_closed`) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -906,6 +1104,27 @@ export interface operations {
             };
         };
     };
+    endSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     listAudit: {
         parameters: {
             query?: {
@@ -1022,6 +1241,34 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    deleteProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Scheduled */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            403: components["responses"]["WrongPassword"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     updateProject: {
         parameters: {
             query?: never;
@@ -1051,6 +1298,29 @@ export interface operations {
                 };
             };
             400: components["responses"]["Validation"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    restoreProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
             404: components["responses"]["NotFound"];
         };
     };
@@ -1200,6 +1470,8 @@ export interface operations {
     adminListAccounts: {
         parameters: {
             query?: {
+                /** @description Only accounts whose e-mail or name contains this */
+                q?: string;
                 limit?: number;
                 cursor?: string;
             };
@@ -1222,6 +1494,66 @@ export interface operations {
                 };
             };
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminGetAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        account?: components["schemas"]["Account"];
+                        projects?: components["schemas"]["Project"][];
+                        sessions?: components["schemas"]["SessionInfo"][];
+                        events?: components["schemas"]["AuditEvent"][];
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminSignOutAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not your own account */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     adminSetAccountDisabled: {
@@ -1333,6 +1665,114 @@ export interface operations {
                     };
                 };
             };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminStatsSeries: {
+        parameters: {
+            query?: {
+                days?: 7 | 30 | 90;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Oldest day first, today last */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        days?: {
+                            /** Format: date */
+                            day?: string;
+                            accounts?: number;
+                            projects?: number;
+                            /** Format: int64 */
+                            messages?: number;
+                            active_users?: number;
+                        }[];
+                        top_projects?: {
+                            /** Format: uuid */
+                            id?: string;
+                            name?: string;
+                            slug?: string;
+                            /** Format: int64 */
+                            messages?: number;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["Validation"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminGetProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        project?: components["schemas"]["AdminProject"];
+                        /** Format: uuid */
+                        owner_id?: string | null;
+                        usage?: {
+                            users?: number;
+                            channels?: number;
+                            /** Format: int64 */
+                            messages?: number;
+                        };
+                        push?: components["schemas"]["PushStatus"];
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminAudit: {
+        parameters: {
+            query?: {
+                action?: string;
+                account_id?: string;
+                limit?: number;
+                /** @description The `next_cursor` of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events?: components["schemas"]["AuditEvent"][];
+                        next_cursor?: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["Validation"];
             403: components["responses"]["Forbidden"];
         };
     };

@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Typed client of the Marpokat Console API, generated from spec/console.yaml (a copy of marpokat/spec/console.yaml).",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./format": "./src/format.ts"
   },
   "scripts": {
     "sync-spec": "cp ../../../marpokat/spec/console.yaml spec/console.yaml",
