@@ -5,6 +5,8 @@
   - API secret: never shown again, only replaced (rotation, with the password)
   - push credentials: set, replace or remove (with the password); only their Firebase project and e-mail are shown
   - on / off: with the password
+  - delete: with the password and the project's name typed out. It is switched off at once and removed for good, with
+    all its data, after a grace period (3 days); until then it can be restored, and it stays off until switched on
 -->
 <script setup lang="ts">
 import {
@@ -15,6 +17,8 @@ import {
   PowerOff,
   Power,
   RefreshCw,
+  RotateCcw,
+  Trash2,
   Users,
 } from 'lucide-vue-next'
 import { errorMessage, unwrap, type ProjectDetail, type PushStatus } from '@marpokat/console-client'
@@ -139,6 +143,48 @@ async function removePush(password: string) {
   show('Push credentials removed')
 }
 
+// --- delete and restore (marpokat PLAN D75)
+const deleteOpen = ref(false)
+const deleteForm = reactive({ name: '', password: '', error: '', nameError: '', busy: false })
+function openDelete() {
+  Object.assign(deleteForm, { name: '', password: '', error: '', nameError: '', busy: false })
+  deleteOpen.value = true
+}
+async function deleteProject() {
+  deleteForm.error = deleteForm.nameError = ''
+  if (deleteForm.name.trim() !== project.value?.name)
+    return (deleteForm.nameError = 'Type the name of the project exactly.')
+  if (!deleteForm.password) return (deleteForm.error = 'Enter your password.')
+  deleteForm.busy = true
+  try {
+    remember(
+      await unwrap(
+        api.DELETE('/projects/{project_id}', { params: path.value, body: { password: deleteForm.password } }),
+      ),
+    )
+    deleteOpen.value = false
+    show('Project deleted. You can restore it until it is removed for good.')
+  } catch (e) {
+    deleteForm.error =
+      (e as { code?: string }).code === 'wrong_password' ? 'That password is not right.' : errorMessage(e)
+    deleteForm.password = ''
+  } finally {
+    deleteForm.busy = false
+  }
+}
+const restoring = ref(false)
+async function restore() {
+  restoring.value = true
+  try {
+    remember(await unwrap(api.POST('/projects/{project_id}/restore', { params: path.value })))
+    show('Project restored. It is still switched off: switch it on when you are ready.')
+  } catch (e) {
+    show(errorMessage(e), 'error')
+  } finally {
+    restoring.value = false
+  }
+}
+
 // --- on / off
 const powerOpen = ref(false)
 async function setDisabled(password: string) {
@@ -168,10 +214,24 @@ async function setDisabled(password: string) {
         back="/app"
         back-label="Projects"
       >
-        <template #badge><ProjectStatus :disabled="project.disabled" /></template>
+        <template #badge><ProjectStatus :disabled="project.disabled" :delete-after="project.delete_after" /></template>
       </PageHeader>
 
-      <FormAlert v-if="project.disabled" tone="warn" class="mb-6">
+      <div
+        v-if="project.delete_after"
+        role="alert"
+        class="alert alert--error mb-6 flex-wrap items-center justify-between"
+      >
+        <span class="min-w-0 flex-1">
+          This project is deleted. It is removed for good, with its users, conversations, messages and files, on
+          <strong>{{ dateTime(project.delete_after) }}</strong> ({{ relativeTime(project.delete_after) }}). Until then
+          you can restore it.
+        </span>
+        <button type="button" class="mp-btn mp-btn--primary" :disabled="restoring" @click="restore">
+          <RotateCcw :size="16" aria-hidden="true" /> {{ restoring ? 'Restoring…' : 'Restore' }}
+        </button>
+      </div>
+      <FormAlert v-else-if="project.disabled" tone="warn" class="mb-6">
         This project is switched off: its apps cannot connect and its backend cannot call the API. Switch it on at the
         bottom of this page.
       </FormAlert>
@@ -309,22 +369,34 @@ async function setDisabled(password: string) {
         </SettingsSection>
 
         <SettingsSection
-          title="Switch the project off"
-          description="Stops its apps and its backend within 30 seconds. Nothing is deleted; you can switch it on again."
+          v-if="!project.delete_after"
+          title="Danger zone"
+          description="Switching off stops the project and keeps everything. Deleting removes it for good after 3 days."
           danger
         >
-          <SettingsRow label="Status" :hint="project.disabled ? 'Off since you switched it off.' : 'Active.'">
+          <SettingsRow label="Status" :hint="project.disabled ? 'Off: apps and backend cannot use it.' : 'Active.'">
             <ProjectStatus :disabled="project.disabled" />
             <template #action>
               <button
                 type="button"
                 class="mp-btn"
-                :class="project.disabled ? 'mp-btn--primary' : 'mp-btn--danger'"
+                :class="project.disabled ? 'mp-btn--primary' : 'mp-btn--ghost'"
                 @click="powerOpen = true"
               >
                 <Power v-if="project.disabled" :size="16" aria-hidden="true" />
                 <PowerOff v-else :size="16" aria-hidden="true" />
                 {{ project.disabled ? 'Switch on' : 'Switch off' }}
+              </button>
+            </template>
+          </SettingsRow>
+          <SettingsRow
+            label="Delete the project"
+            hint="Switched off now, removed with all its data after 3 days. You can restore it until then."
+          >
+            <span class="soft text-sm">Users, conversations, messages and files go too.</span>
+            <template #action>
+              <button type="button" class="mp-btn mp-btn--danger" @click="openDelete">
+                <Trash2 :size="16" aria-hidden="true" /> Delete
               </button>
             </template>
           </SettingsRow>
@@ -385,6 +457,38 @@ async function setDisabled(password: string) {
             </button>
             <button class="mp-btn mp-btn--primary" :disabled="pushForm.busy">
               {{ pushForm.busy ? 'Saving…' : 'Save' }}
+            </button>
+          </div>
+        </form>
+      </AppDialog>
+
+      <AppDialog
+        v-model:open="deleteOpen"
+        :title="`Delete ${project.name}?`"
+        description="It is switched off now. After 3 days it is removed for good with its users, conversations, messages and files; until then you can restore it."
+      >
+        <form class="space-y-4" novalidate @submit.prevent="deleteProject">
+          <FormField
+            v-model="deleteForm.name"
+            name="delete-name"
+            :label="`Type ${project.name} to confirm`"
+            autocomplete="off"
+            :error="deleteForm.nameError"
+          />
+          <FormField
+            v-model="deleteForm.password"
+            name="delete-password"
+            label="Your password"
+            type="password"
+            autocomplete="current-password"
+            :error="deleteForm.error"
+          />
+          <div class="flex justify-end gap-2">
+            <button type="button" class="mp-btn mp-btn--ghost" :disabled="deleteForm.busy" @click="deleteOpen = false">
+              Cancel
+            </button>
+            <button class="mp-btn mp-btn--danger" :disabled="deleteForm.busy">
+              {{ deleteForm.busy ? 'Deleting…' : 'Delete project' }}
             </button>
           </div>
         </form>

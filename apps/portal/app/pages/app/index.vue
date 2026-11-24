@@ -51,7 +51,7 @@ const canCreate = computed(() => session.account?.email_verified ?? false)
           <span class="min-w-0 flex-1">
             <span class="flex flex-wrap items-center gap-2">
               <span class="font-display text-lg font-bold text-mp-ink">{{ project.name }}</span>
-              <ProjectStatus :disabled="project.disabled" />
+              <ProjectStatus :disabled="project.disabled" :delete-after="project.delete_after" />
             </span>
             <span class="soft mt-0.5 block truncate text-sm">
               {{ project.slug }} · created {{ shortDate(project.created_at) }}
