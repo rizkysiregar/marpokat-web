@@ -1,0 +1,6 @@
+{
+  "environment": "local",
+  "chatApiUrl": "http://localhost:8080",
+  "adminUrl": "http://localhost:9000",
+  "turnstileSiteKey": ""
+}

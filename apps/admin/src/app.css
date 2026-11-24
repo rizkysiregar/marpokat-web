@@ -1,0 +1,45 @@
+.mp-wordmark {
+  font: 800 22px/1 var(--mp-font-display);
+  letter-spacing: -0.02em;
+}
+.mp-rail {
+  background: var(--mp-skin);
+  color: var(--mp-on-skin);
+}
+.mp-page {
+  max-width: 72rem;
+  margin: 0 auto;
+}
+.mp-stat {
+  font: 800 2rem/1 var(--mp-font-display);
+}
+.mp-kicker {
+  font: 700 11px/1 var(--mp-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mp-ink-soft);
+}
+.mp-soft {
+  color: var(--mp-ink-soft);
+}
+.q-card,
+.q-table__card {
+  background: var(--mp-surface);
+  color: var(--mp-ink);
+  border: 1px solid var(--mp-line);
+  border-radius: var(--mp-r-lg);
+  box-shadow: none;
+}
+/* no style="" anywhere: the CSP allows no inline style */
+.mp-logo-mark {
+  width: 34px;
+  height: 34px;
+}
+.mp-narrow {
+  width: 100%;
+  max-width: 380px;
+}
+.mp-plain-link {
+  color: inherit;
+  text-decoration: none;
+}

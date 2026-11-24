@@ -1,6 +1,6 @@
-// Pipeline of the Marpokat website (Laravel, frontend only). Its own repo, so every push to the branch is a build.
-// Same shape as the other services: test, build and push to GHCR, then point apps/marpokat-web-dev at the new tag.
-// Prod (apps/marpokat-web) is never written here: it is promoted by pull request.
+// Pipeline of the Marpokat website: two static apps, the portal and the admin (pnpm monorepo, see README.md). Its own
+// repo, so every push to the branch is a build. Test, build and push both images to GHCR, then point
+// apps/marpokat-web-dev at the new tag. Prod is never written here: it is promoted by pull request.
 pipeline {
     agent any
 
@@ -12,7 +12,8 @@ pipeline {
 
     environment {
         IMAGE_REGISTRY = 'ghcr.io'
-        IMAGE_NAME = 'ghcr.io/rizkysiregar/marpokat-web'
+        PORTAL_IMAGE = 'ghcr.io/rizkysiregar/marpokat-portal'
+        ADMIN_IMAGE = 'ghcr.io/rizkysiregar/marpokat-admin'
         IMAGE_PLATFORM = 'linux/amd64'
         GITOPS_REPOSITORY = 'https://github.com/rizkysiregar/homelabs-gitops.git'
         GITOPS_BRANCH = 'main'
@@ -31,13 +32,13 @@ pipeline {
                         returnStdout: true
                     ).trim()
                 }
-                echo "Preparing image ${IMAGE_NAME}:${IMAGE_TAG}"
+                echo "Preparing images ${PORTAL_IMAGE}:${IMAGE_TAG} and ${ADMIN_IMAGE}:${IMAGE_TAG}"
             }
         }
 
         stage('Test') {
             steps {
-                // the `test` stage of the Dockerfile installs the dev dependencies and runs php artisan test
+                // the `test` stage of the Dockerfile: lint, formatting, type checks and unit tests of every app and package
                 sh '''
                     docker build --platform "$IMAGE_PLATFORM" --target test --tag "marpokat-web-test:$IMAGE_TAG" .
                     docker run --rm "marpokat-web-test:$IMAGE_TAG"
@@ -61,11 +62,10 @@ pipeline {
                           --password-stdin
                         set -x
 
-                        docker build \\
-                          --platform "$IMAGE_PLATFORM" \\
-                          --tag "$IMAGE_NAME:$IMAGE_TAG" \\
-                          .
-                        docker push "$IMAGE_NAME:$IMAGE_TAG"
+                        docker build --platform "$IMAGE_PLATFORM" --target portal --tag "$PORTAL_IMAGE:$IMAGE_TAG" .
+                        docker build --platform "$IMAGE_PLATFORM" --target admin --tag "$ADMIN_IMAGE:$IMAGE_TAG" .
+                        docker push "$PORTAL_IMAGE:$IMAGE_TAG"
+                        docker push "$ADMIN_IMAGE:$IMAGE_TAG"
                         docker logout "$IMAGE_REGISTRY" || true
                     '''
                 }
@@ -87,16 +87,18 @@ pipeline {
                         )
                     ]) {
                         sh '''
-                            docker run --rm \\
-                              --user "$(id -u):$(id -g)" \\
-                              --volumes-from "${JENKINS_CONTAINER_ID:-$HOSTNAME}" \\
-                              --workdir "$PWD" \\
-                              --env IMAGE_NAME \\
-                              --env IMAGE_TAG \\
-                              "$YQ_IMAGE" \\
-                              -i \\
-                              '(.images[] | select(.name == strenv(IMAGE_NAME))).newTag = strenv(IMAGE_TAG) | (.images[] | select(.name == strenv(IMAGE_NAME)) | .newTag) style="double"' \\
-                              "$GITOPS_MANIFEST"
+                            for IMAGE_NAME in "$PORTAL_IMAGE" "$ADMIN_IMAGE"; do
+                                docker run --rm \\
+                                  --user "$(id -u):$(id -g)" \\
+                                  --volumes-from "${JENKINS_CONTAINER_ID:-$HOSTNAME}" \\
+                                  --workdir "$PWD" \\
+                                  --env IMAGE_NAME="$IMAGE_NAME" \\
+                                  --env IMAGE_TAG \\
+                                  "$YQ_IMAGE" \\
+                                  -i \\
+                                  '(.images[] | select(.name == strenv(IMAGE_NAME))).newTag = strenv(IMAGE_TAG) | (.images[] | select(.name == strenv(IMAGE_NAME)) | .newTag) style="double"' \\
+                                  "$GITOPS_MANIFEST"
+                            done
 
                             git diff --check
                             git config user.name 'Jenkins'
@@ -119,14 +121,16 @@ pipeline {
 
     post {
         always {
-            // Keep only this build's image on the agent (its layers are the cache of the next build); the test image goes.
+            // Keep only this build's images on the agent (their layers are the cache of the next build); the test image goes.
             sh '''
                 docker image rm "marpokat-web-test:${IMAGE_TAG:-none}" > /dev/null 2>&1 || true
-                if docker image inspect "$IMAGE_NAME:${IMAGE_TAG:-none}" > /dev/null 2>&1; then
-                    docker images "$IMAGE_NAME" --format '{{.Tag}}' \\
-                      | grep -vx "$IMAGE_TAG" \\
-                      | xargs -r -I{} docker image rm "$IMAGE_NAME:{}" || true
-                fi
+                for IMAGE_NAME in "$PORTAL_IMAGE" "$ADMIN_IMAGE"; do
+                    if docker image inspect "$IMAGE_NAME:${IMAGE_TAG:-none}" > /dev/null 2>&1; then
+                        docker images "$IMAGE_NAME" --format '{{.Tag}}' \\
+                          | grep -vx "$IMAGE_TAG" \\
+                          | xargs -r -I{} docker image rm "$IMAGE_NAME:{}" || true
+                    fi
+                done
                 docker builder prune --force --filter until=72h || true
             '''
         }

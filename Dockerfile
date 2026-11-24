@@ -1,57 +1,57 @@
 # Plain Dockerfile syntax only: the Jenkins agent builds with the legacy builder.
-# Stages: assets (Vite) -> vendor (Composer) -> test (php artisan test) -> runtime (FrankenPHP, what runs).
-FROM docker.io/library/node:24-alpine AS assets
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY vite.config.js ./
-COPY resources ./resources
-COPY public ./public
-RUN npm run build
-
-FROM docker.io/dunglas/frankenphp:1-php8.4-alpine AS vendor
-COPY --from=docker.io/library/composer:2 /usr/bin/composer /usr/bin/composer
-WORKDIR /app
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction
+# Stages: deps (pnpm install) -> test (lint, format, types, unit tests)
+#         deps -> build-portal -> portal (nginx, what runs)
+#         deps -> build-admin  -> admin  (nginx, what runs)
+#   docker build --target test   -t marpokat-web-test .  && docker run --rm marpokat-web-test
+#   docker build --target portal -t marpokat-portal .
+#   docker build --target admin  -t marpokat-admin .
+FROM docker.io/library/node:24-alpine AS deps
+RUN corepack enable && corepack prepare pnpm@10.15.1 --activate
+WORKDIR /repo
+# the manifests first, so that the install layer is reused until a dependency changes
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/portal/package.json apps/portal/
+COPY apps/admin/package.json apps/admin/
+COPY packages/theme/package.json packages/theme/
+COPY packages/console-client/package.json packages/console-client/
+RUN pnpm install --frozen-lockfile
 COPY . .
-RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction
 
-# docker build --target test .
-FROM docker.io/dunglas/frankenphp:1-php8.4-alpine AS test
-COPY --from=docker.io/library/composer:2 /usr/bin/composer /usr/bin/composer
-WORKDIR /app
-COPY composer.json composer.lock ./
-RUN composer install --prefer-dist --no-interaction --no-scripts --no-autoloader
-COPY . .
-RUN composer dump-autoload --no-interaction
-RUN cp .env.example .env && php artisan key:generate --no-interaction
-CMD ["php", "artisan", "test", "--compact"]
+FROM deps AS test
+ENV CI=true
+CMD ["pnpm", "check"]
 
-FROM docker.io/dunglas/frankenphp:1-php8.4-alpine AS runtime
-# Links the GHCR package to this repository (it then shows under the repo's Packages and inherits its access)
+FROM deps AS build-portal
+RUN pnpm --filter @marpokat/portal build \
+    && node docker/csp.mjs portal apps/portal/.output/public > /tmp/csp.conf
+
+FROM deps AS build-admin
+RUN pnpm --filter @marpokat/admin build \
+    && node docker/csp.mjs admin apps/admin/dist > /tmp/csp.conf
+
+FROM docker.io/nginxinc/nginx-unprivileged:1.29-alpine AS portal
 LABEL org.opencontainers.image.source="https://github.com/rizkysiregar/marpokat-web" \
-      org.opencontainers.image.description="Marpokat website (Laravel frontend for the Console API)"
-# no database, no cache server: the only dynamic thing is the Console API of the Marpokat server
-ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr SESSION_DRIVER=cookie CACHE_STORE=array QUEUE_CONNECTION=sync \
-    SERVER_NAME=:8080 XDG_CONFIG_HOME=/tmp XDG_DATA_HOME=/tmp
-# The image gives the binary the right to bind low ports. This one listens on 8080, and with all capabilities dropped
-# (as the cluster runs it) a binary that asks for one does not start at all.
-RUN apk add --no-cache libcap-utils && setcap -r /usr/local/bin/frankenphp && apk del libcap-utils
-WORKDIR /app
-COPY --from=vendor /app /app
-COPY --from=assets /app/public/build /app/public/build
-COPY docker/Caddyfile /etc/caddy/Caddyfile
-# Everything that can be prepared is prepared now, so that the running container writes nothing but to /tmp:
-# the package manifest, routes, compiled views and events. (A throwaway key: these commands never encrypt anything.)
-RUN rm -f .env \
-    && APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= php artisan package:discover --ansi \
-    && APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= php artisan route:cache \
-    && APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= php artisan view:cache \
-    && APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= php artisan event:cache \
-    && mkdir -p storage/framework/views storage/framework/cache storage/framework/sessions storage/logs bootstrap/cache \
-    && chown -R 10001:10001 storage bootstrap/cache \
-    && chmod -R u+rwX storage bootstrap/cache
+      org.opencontainers.image.description="Marpokat portal (static Vue/Nuxt site for the Console API)"
+COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
+COPY docker/nginx/headers.conf /etc/nginx/headers.conf
+COPY docker/nginx/portal.conf /etc/nginx/conf.d/site.conf
+COPY --from=build-portal /tmp/csp.conf /etc/nginx/csp.conf
+COPY --from=build-portal /repo/apps/portal/.output/public /usr/share/nginx/html
+# the cluster runs it as 10001 with a read-only root filesystem (only /tmp is writable): the files are root's, readable
 USER 10001:10001
 EXPOSE 8080
-CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
+ENTRYPOINT []
+CMD ["nginx", "-g", "daemon off;"]
+
+FROM docker.io/nginxinc/nginx-unprivileged:1.29-alpine AS admin
+LABEL org.opencontainers.image.source="https://github.com/rizkysiregar/marpokat-web" \
+      org.opencontainers.image.description="Marpokat admin (static Vue/Quasar app for the Console API)"
+COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
+COPY docker/nginx/headers.conf /etc/nginx/headers.conf
+COPY docker/nginx/admin.conf /etc/nginx/conf.d/site.conf
+COPY --from=build-admin /tmp/csp.conf /etc/nginx/csp.conf
+COPY --from=build-admin /repo/apps/admin/dist /usr/share/nginx/html
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT []
+CMD ["nginx", "-g", "daemon off;"]

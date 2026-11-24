@@ -1,0 +1,33 @@
+/* Quasar's brand colours (the admin app) taken from the Marpokat tokens. Quasar reads them as CSS variables, so they
+   follow light and dark with the tokens: there is no second set of colours to keep in step. */
+:root {
+  --q-primary: var(--mp-primary);
+  --q-secondary: var(--mp-pit);
+  --q-accent: var(--mp-flesh);
+  --q-dark: var(--mp-surface);
+  --q-dark-page: var(--mp-bg);
+  --q-positive: var(--mp-success);
+  --q-negative: var(--mp-danger);
+  --q-info: var(--mp-primary);
+  --q-warning: var(--mp-warn);
+}
+
+body {
+  background: var(--mp-bg);
+  color: var(--mp-ink);
+  font-family: var(--mp-font-body);
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.text-h1,
+.text-h2,
+.text-h3,
+.text-h4,
+.text-h5,
+.text-h6 {
+  font-family: var(--mp-font-display);
+}

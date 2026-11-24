@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+**/schema.d.ts
+**/.nuxt
+**/.output
+**/dist
+**/*.md
+# the theme as specified, unchanged (its contrast test reads it as written)
+packages/theme/src/marpokat-theme.css

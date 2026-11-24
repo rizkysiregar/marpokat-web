@@ -1,8 +1,0 @@
-@import "tailwindcss";
-@import "@fontsource-variable/bricolage-grotesque";
-@import "@fontsource-variable/figtree";
-/* the theme sits in the components layer: Tailwind utilities (p-4, w-full, ...) still win over it, as they should */
-@import "./marpokat-theme.css" layer(components);
-@import "./site.css";
-
-@source "../views";
