@@ -94,6 +94,12 @@ async function setEnvironment(value: string) {
 
 // --- what apps may do: saved as soon as a switch is flipped
 const savingPermission = ref<string | null>(null)
+/** What the warning says apps can start, from the switches that are on. */
+const openedTo = computed(() => {
+  const p = project.value
+  if (p?.client_can_create_dm && p.client_can_create_group) return 'direct messages and groups'
+  return p?.client_can_create_dm ? 'direct messages' : 'groups'
+})
 async function setPermission(field: 'client_can_create_dm' | 'client_can_create_group', value: boolean) {
   savingPermission.value = field
   try {
@@ -352,11 +358,50 @@ async function setDisabled(password: string) {
 
         <SettingsSection
           title="What apps may do"
-          description="By default your backend decides who talks to whom. Allow apps to start conversations themselves only if every user may talk to every other."
+          description="Who may start a new conversation: only your backend, or also the apps of your users."
         >
+          <div class="grid gap-3 px-6 pb-4">
+            <InfoBox title="How this works">
+              <dl class="grid gap-2.5">
+                <div>
+                  <dt class="text-[13px] font-semibold">Off: only through your backend (default, recommended)</dt>
+                  <dd class="mt-0.5 text-mp-soft">
+                    Your backend creates conversations with the server API (<code>POST /v1/server/channels/dm</code> and
+                    <code>POST /v1/server/channels</code>), signed with the API secret. It can check your own rules
+                    first, such as blocks, followers or privacy settings. Apps only open conversations your backend gave
+                    them.
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[13px] font-semibold">On: apps may also start them</dt>
+                  <dd class="mt-0.5 text-mp-soft">
+                    An app creates the conversation itself with its user token (<code>POST /v1/channels</code>), with
+                    <strong>any user</strong> of the project. Your backend is not asked, so it cannot stop it.
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[13px] font-semibold">Either way</dt>
+                  <dd class="mt-0.5 text-mp-soft">
+                    Conversations that already exist keep working, and so do sending, reading and reactions: these
+                    switches only decide who may <em>create</em> a new one. Users still have to exist first (your
+                    backend creates them), and apps never hold the API secret.
+                  </dd>
+                </div>
+              </dl>
+              <p class="mt-2.5 border-t border-dashed border-mp-line pt-2.5 text-mp-soft">
+                Turn a switch on only if every user may talk to every other, as in a team chat or a demo. An app that
+                lets people block each other should keep it off.
+                <NuxtLink to="/docs/getting-started">How tokens work</NuxtLink>
+              </p>
+            </InfoBox>
+            <FormAlert v-if="project.client_can_create_dm || project.client_can_create_group" tone="warn">
+              Apps can start {{ openedTo }} with anyone in this project. Rules of your backend, such as blocks, are not
+              checked for them.
+            </FormAlert>
+          </div>
           <SettingsRow
             label="Direct messages"
-            hint="Apps may open a one-to-one conversation with any user of the project."
+            hint="On: an app may open a one-to-one conversation with any user. Off: only your backend opens them."
           >
             <span class="soft text-sm">{{
               project.client_can_create_dm ? 'Allowed' : 'Only through your backend'
@@ -370,7 +415,10 @@ async function setDisabled(password: string) {
               />
             </template>
           </SettingsRow>
-          <SettingsRow label="Groups" hint="Apps may create groups and add members.">
+          <SettingsRow
+            label="Groups"
+            hint="On: an app may create a group and choose its members. Off: only your backend creates groups."
+          >
             <span class="soft text-sm">{{
               project.client_can_create_group ? 'Allowed' : 'Only through your backend'
             }}</span>
