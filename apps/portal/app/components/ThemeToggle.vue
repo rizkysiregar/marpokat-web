@@ -1,4 +1,4 @@
-<!-- Light / dark. The first click makes the choice explicit (and remembered); until then the system decides. -->
+<!-- Light / dark. Light by default; a click switches and the choice is remembered (mp-theme). -->
 <script setup lang="ts">
 import { getThemeMode, toggleThemeMode, type ThemeMode } from '@marpokat/theme'
 

@@ -6,10 +6,8 @@ import { getThemeMode, toggleThemeMode } from '@marpokat/theme'
  * only has to agree with them, for the parts it draws itself.
  */
 export function syncQuasarDark() {
+  // light by default; the system's preference does not matter, only the person's choice (theme-init.js)
   Dark.set(getThemeMode() === 'dark')
-  window
-    .matchMedia('(prefers-color-scheme: dark)')
-    .addEventListener('change', () => Dark.set(getThemeMode() === 'dark'))
 }
 
 export function toggleDark() {
