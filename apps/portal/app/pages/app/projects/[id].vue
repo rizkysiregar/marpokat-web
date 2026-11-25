@@ -391,7 +391,7 @@ async function setDisabled(password: string) {
               <p class="mt-2.5 border-t border-dashed border-mp-line pt-2.5 text-mp-soft">
                 Turn a switch on only if every user may talk to every other, as in a team chat or a demo. An app that
                 lets people block each other should keep it off.
-                <NuxtLink to="/docs/getting-started">How tokens work</NuxtLink>
+                <NuxtLink to="/docs/authentication">How tokens work</NuxtLink>
               </p>
             </InfoBox>
             <FormAlert v-if="project.client_can_create_dm || project.client_can_create_group" tone="warn">
