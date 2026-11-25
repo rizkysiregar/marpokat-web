@@ -141,8 +141,8 @@ The look is the Marpokat theme (the avocado), in a Workspace-like layout: a quie
 of sections of setting rows, prominent numbers, dialogs for sensitive actions, short messages at the bottom.
 
 - Colours come only from the `--mp-*` tokens (Tailwind: `bg-mp-surface`, `text-mp-soft`, ...; Quasar: `--q-*` mapped
-  to them). There is no `dark:` rule: light and dark follow the tokens, the system setting until someone presses the
-  toggle (remembered; `/theme-init.js` applies it before the first paint).
+  to them). There is no `dark:` rule: light and dark follow the tokens. **Light is the default**, whatever the system
+  prefers; dark only when someone presses the toggle (remembered; `/theme-init.js` applies it before the first paint).
 - No `style=""` attributes anywhere (the CSP refuses them): sizes and spacing are classes.
 
 ## Run it

@@ -16,8 +16,8 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'en' },
       meta: [
-        { name: 'theme-color', content: '#f4f7e8', media: '(prefers-color-scheme: light)' },
-        { name: 'theme-color', content: '#0e1811', media: '(prefers-color-scheme: dark)' },
+        // light by default (theme-init.js), so the browser's bar matches it whatever the system prefers
+        { name: 'theme-color', content: '#f4f7e8' },
       ],
       link: [{ rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
       // before anything is painted: the light/dark choice of this person, if any (an external file: no inline script)
