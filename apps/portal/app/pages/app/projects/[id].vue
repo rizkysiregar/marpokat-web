@@ -360,12 +360,12 @@ async function setDisabled(password: string) {
           title="What apps may do"
           description="Who may start a new conversation: only your backend, or also the apps of your users."
         >
-          <div class="ws-section__body">
+          <div class="grid gap-3 px-6 pb-4">
             <InfoBox title="How this works">
-              <dl class="ws-note__list">
+              <dl class="grid gap-2.5">
                 <div>
-                  <dt>Off: only through your backend (default, recommended)</dt>
-                  <dd>
+                  <dt class="text-[13px] font-semibold">Off: only through your backend (default, recommended)</dt>
+                  <dd class="mt-0.5 text-mp-soft">
                     Your backend creates conversations with the server API (<code>POST /v1/server/channels/dm</code> and
                     <code>POST /v1/server/channels</code>), signed with the API secret. It can check your own rules
                     first, such as blocks, followers or privacy settings. Apps only open conversations your backend gave
@@ -373,22 +373,22 @@ async function setDisabled(password: string) {
                   </dd>
                 </div>
                 <div>
-                  <dt>On: apps may also start them</dt>
-                  <dd>
+                  <dt class="text-[13px] font-semibold">On: apps may also start them</dt>
+                  <dd class="mt-0.5 text-mp-soft">
                     An app creates the conversation itself with its user token (<code>POST /v1/channels</code>), with
                     <strong>any user</strong> of the project. Your backend is not asked, so it cannot stop it.
                   </dd>
                 </div>
                 <div>
-                  <dt>Either way</dt>
-                  <dd>
+                  <dt class="text-[13px] font-semibold">Either way</dt>
+                  <dd class="mt-0.5 text-mp-soft">
                     Conversations that already exist keep working, and so do sending, reading and reactions: these
                     switches only decide who may <em>create</em> a new one. Users still have to exist first (your
                     backend creates them), and apps never hold the API secret.
                   </dd>
                 </div>
               </dl>
-              <p class="ws-note__foot">
+              <p class="mt-2.5 border-t border-dashed border-mp-line pt-2.5 text-mp-soft">
                 Turn a switch on only if every user may talk to every other, as in a team chat or a demo. An app that
                 lets people block each other should keep it off.
                 <NuxtLink to="/docs/getting-started">How tokens work</NuxtLink>

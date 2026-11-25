@@ -397,53 +397,6 @@
     font-weight: 400;
   }
 
-  /* explanation between a section's heading and its rows (InfoBox) */
-  .ws-section__body {
-    display: grid;
-    gap: 12px;
-    padding: 0 24px 16px;
-  }
-  .ws-note {
-    padding: 14px 16px;
-    border-radius: var(--mp-r-md);
-    border: 1px solid var(--mp-line);
-    border-left: 4px solid var(--mp-primary);
-    background: color-mix(in srgb, var(--mp-flesh) 22%, var(--mp-surface));
-    color: var(--mp-ink);
-    font-size: 14px;
-    line-height: 1.55;
-  }
-  .ws-note__title {
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
-  .ws-note__list {
-    display: grid;
-    gap: 10px;
-  }
-  .ws-note__list dt {
-    font-weight: 600;
-    font-size: 13px;
-  }
-  .ws-note__list dd {
-    margin: 2px 0 0;
-    color: var(--mp-ink-soft);
-  }
-  .ws-note code {
-    font-size: 12px;
-    padding: 1px 5px;
-    border-radius: 6px;
-    background: var(--mp-surface);
-    border: 1px solid var(--mp-line);
-    overflow-wrap: anywhere;
-  }
-  .ws-note__foot {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--mp-line);
-    color: var(--mp-ink-soft);
-  }
-
   .ws-stat {
     display: flex;
     flex-direction: column;
