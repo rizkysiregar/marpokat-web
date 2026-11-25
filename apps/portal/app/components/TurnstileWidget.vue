@@ -4,6 +4,8 @@
   and the token stays empty (the server then has no check either, or refuses: it decides).
 -->
 <script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
 declare global {
   interface Window {
     turnstile?: {
@@ -35,9 +37,12 @@ function loadScript(): Promise<void> {
 }
 
 async function render() {
-  if (!props.siteKey || !box.value) return
+  if (!props.siteKey) return
   await loadScript()
-  if (!window.turnstile || !box.value) return
+  // the box is inside v-if="siteKey": when the site key arrives after the page mounted (config.json is fetched then),
+  // it only exists once Vue has patched the DOM
+  await nextTick()
+  if (!window.turnstile || !box.value || widgetId) return
   widgetId = window.turnstile.render(box.value, {
     sitekey: props.siteKey,
     theme: 'auto',
@@ -57,7 +62,14 @@ defineExpose({ reset })
 onMounted(() => render().catch(() => {}))
 watch(
   () => props.siteKey,
-  () => render().catch(() => {}),
+  () => {
+    // a new site key needs a new widget: the old one's tokens would be refused
+    if (widgetId && window.turnstile) window.turnstile.remove(widgetId)
+    widgetId = undefined
+    token.value = ''
+    render().catch(() => {})
+  },
+  { flush: 'post' },
 )
 onBeforeUnmount(() => {
   if (widgetId && window.turnstile) window.turnstile.remove(widgetId)
