@@ -109,14 +109,7 @@ const facts = [
       class="relative flex items-center justify-center overflow-hidden bg-[#0d0b14] px-6 pt-10 pb-16 sm:px-10"
       aria-hidden="true"
     >
-      <div
-        class="pointer-events-none absolute inset-0"
-        style="
-          background:
-            radial-gradient(360px 240px at 85% 10%, rgb(159 128 220 / 0.38), transparent 70%),
-            radial-gradient(300px 220px at 10% 95%, rgb(196 174 242 / 0.2), transparent 70%);
-        "
-      />
+      <div class="showcase-glow pointer-events-none absolute inset-0" />
 
       <div
         class="relative w-full max-w-[300px] rounded-[28px] border border-white/10 bg-[#15121f] p-3 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.7)] motion-safe:transition-transform motion-safe:duration-500 md:rotate-2 md:hover:rotate-0"
@@ -184,3 +177,12 @@ const facts = [
     </div>
   </section>
 </template>
+
+<style scoped>
+/* a class, not a style="" attribute: the CSP has no 'unsafe-inline' and docker/csp.mjs refuses style attributes */
+.showcase-glow {
+  background:
+    radial-gradient(360px 240px at 85% 10%, rgb(159 128 220 / 0.38), transparent 70%),
+    radial-gradient(300px 220px at 10% 95%, rgb(196 174 242 / 0.2), transparent 70%);
+}
+</style>
