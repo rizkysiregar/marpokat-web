@@ -50,6 +50,8 @@ useSeoMeta({
       </figure>
     </section>
 
+    <ShowcaseNarrativ />
+
     <section class="mt-14 grid gap-4 sm:grid-cols-3" aria-label="Features">
       <div class="card">
         <span class="kicker">Realtime</span>
